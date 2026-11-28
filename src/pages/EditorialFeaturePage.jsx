@@ -48,13 +48,6 @@ const conciseCopy = (value, limit = 36) => {
   return `${words.slice(0, limit).join(" ").replace(/[,:;.!?]+$/, "")}…`;
 };
 
-const appleStyleCaption = (value) => {
-  const text = conciseCopy(value, 14);
-  const splitAt = text.search(/\.\s+/);
-  if (splitAt < 0) return text;
-  return <><strong>{text.slice(0, splitAt + 1)}</strong>{text.slice(splitAt + 1)}</>;
-};
-
 const getFadeUpMotion = (isReduced, delay = 0, distance = 16) => ({
   initial: isReduced ? false : { opacity: 0, y: distance },
   whileInView: isReduced ? undefined : { opacity: 1, y: 0 },
@@ -382,8 +375,8 @@ export default function EditorialFeaturePage({ categoryOverride }) {
                         {categoryImage(image, mobileCollectionImages[idx] || image, { alt: mobileCollectionImages[idx]?.alt || image.alt || "", width: "1600", height: "1100", loading: "lazy", decoding: "async" })}
                       </div>
                       <figcaption style={{ color: sectionColor("gallery", "body") }}>
-                        <span className="cms-desktop-copy">{image.caption ? appleStyleCaption(image.caption) : `${story.category} · 0${idx + 1}`}</span>
-                        <span className="cms-mobile-copy">{mobileCollectionImages[idx]?.caption ? appleStyleCaption(mobileCollectionImages[idx].caption) : (image.caption ? appleStyleCaption(image.caption) : `${story.category} · 0${idx + 1}`)}</span>
+                        <span className="cms-desktop-copy">{image.caption ? conciseCopy(image.caption, 14) : `${story.category} · 0${idx + 1}`}</span>
+                        <span className="cms-mobile-copy">{mobileCollectionImages[idx]?.caption ? conciseCopy(mobileCollectionImages[idx].caption, 14) : (image.caption ? conciseCopy(image.caption, 14) : `${story.category} · 0${idx + 1}`)}</span>
                       </figcaption>
                     </figure>
                   ))}

@@ -2009,13 +2009,9 @@
   color: #6e6e73;
   text-shadow: none;
   font-size: clamp(15px, 1.2vw, 18px);
-  font-weight: 400;
-  line-height: 1.4;
-  letter-spacing: -.015em;
-}
-.editorial-page--fashion .editorial-closer-section .editorial-collection-photo figcaption strong {
-  color: #1d1d1f;
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -.01em;
 }
 .editorial-page--fashion .editorial-experience-section {
   position: relative;
@@ -3105,8 +3101,26 @@
 .editorial-page--fashion .editorial-collection-photo--4 { flex-basis: min(64vw, 900px); }
 .editorial-page--fashion .editorial-collection-image { height: min(60svh, 660px); min-height: 420px; }
 .editorial-page--fashion .editorial-feature-card { flex-basis: min(30vw, 440px); }
-.editorial-page--fashion .editorial-feature-card-copy h3 { font-size: clamp(16px, 1.2vw, 18px); }
-.editorial-page--fashion .editorial-feature-card-copy p { font-size: clamp(14px, 1.05vw, 16px); }
+.editorial-page--fashion .editorial-feature-card-copy {
+  display: block;
+  padding: 16px 3px 0;
+  line-height: 1.35;
+}
+.editorial-page--fashion .editorial-feature-card-copy h3,
+.editorial-page--fashion .editorial-feature-card-copy p {
+  display: inline;
+  margin: 0;
+  font-size: clamp(17px, 1.25vw, 19px);
+  line-height: inherit;
+}
+.editorial-page--fashion .editorial-feature-card-copy h3 {
+  margin-right: .28em;
+  font-weight: 600;
+}
+.editorial-page--fashion .editorial-feature-card-copy p {
+  color: #6e6e73;
+  font-weight: 400;
+}
 
 @media (max-width: 680px) {
   .editorial-page--fashion .editorial-collection-photo,
@@ -3116,6 +3130,7 @@
   .editorial-page--fashion .editorial-collection-photo--4 { flex-basis: 76vw; }
   .editorial-page--fashion .editorial-collection-image { height: 54svh; min-height: 360px; }
   .editorial-page--fashion .editorial-feature-card { flex-basis: 72vw; }
-  .editorial-page--fashion .editorial-feature-card-copy h3 { font-size: 16px; }
-  .editorial-page--fashion .editorial-feature-card-copy p { font-size: 14px; }
+  .editorial-page--fashion .editorial-feature-card-copy { display: block; }
+  .editorial-page--fashion .editorial-feature-card-copy h3,
+  .editorial-page--fashion .editorial-feature-card-copy p { font-size: 17px; }
 }
