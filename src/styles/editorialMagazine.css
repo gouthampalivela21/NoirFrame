@@ -3122,6 +3122,36 @@
   font-weight: 400;
 }
 
+.cms-page-unpublished {
+  min-height: 60vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 100px 24px;
+  color: #1d1d1f;
+  text-align: center;
+}
+.cms-page-unpublished p {
+  margin: 0;
+  color: #77736c;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .12em;
+}
+.cms-page-unpublished h1 {
+  max-width: 680px;
+  margin: 0;
+  font-size: clamp(30px, 5vw, 52px);
+  line-height: 1.05;
+  letter-spacing: -.045em;
+}
+.cms-page-unpublished a {
+  margin-top: 8px;
+  color: #1d1d1f;
+  text-underline-offset: 4px;
+}
+
 @media (max-width: 680px) {
   .editorial-page--fashion .editorial-collection-photo,
   .editorial-page--fashion .editorial-collection-photo--1,

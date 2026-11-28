@@ -220,7 +220,7 @@ export default function CmsCanvasBridge() {
     let selected = null;
     let drag = null;
     const style = doc.createElement("style");
-    style.textContent = "[data-cms-canvas-hover]{outline:2px solid #0a84ff!important;outline-offset:2px!important;cursor:crosshair!important}[data-cms-canvas-active]{outline:2px solid #0a84ff!important;outline-offset:3px!important;position:relative;z-index:2}img[data-cms-canvas-placeholder]{display:block!important;min-width:72px!important;min-height:140px!important;object-fit:contain!important;background:#f1efe9!important;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24' fill='none' stroke='%238b877f' stroke-width='1.4'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='8.5' cy='8.5' r='1.5'/%3E%3Cpath d='m21 15-5-5L5 21'/%3E%3C/svg%3E\")!important;background-repeat:no-repeat!important;background-position:center!important;background-size:42px!important;outline:1px dashed #aaa59b!important}";
+    style.textContent = "[data-cms-canvas-hover]{outline:2px solid #0a84ff!important;outline-offset:2px!important;cursor:crosshair!important}[data-cms-canvas-active]{outline:2px solid #0a84ff!important;outline-offset:3px!important;position:relative;z-index:2}img,video{pointer-events:auto!important;touch-action:none!important;cursor:grab!important;user-select:none!important;-webkit-user-drag:none!important}img[data-cms-canvas-placeholder]{display:block!important;min-width:72px!important;min-height:140px!important;object-fit:contain!important;background:#f1efe9!important;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 24 24' fill='none' stroke='%238b877f' stroke-width='1.4'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Ccircle cx='8.5' cy='8.5' r='1.5'/%3E%3Cpath d='m21 15-5-5L5 21'/%3E%3C/svg%3E\")!important;background-repeat:no-repeat!important;background-position:center!important;background-size:42px!important;outline:1px dashed #aaa59b!important}[data-cms-canvas-active]:is(img,video){cursor:grabbing!important}";
     doc.head.appendChild(style);
 
     // Empty or broken image fields have no visible target to select. Give
@@ -373,8 +373,15 @@ export default function CmsCanvasBridge() {
       window.parent.postMessage({ type: "cms-canvas-select", selection }, window.location.origin);
     };
     const onPointerDown = (event) => {
-      const active = event.target?.closest?.("[data-cms-canvas-active]");
-      if (!active || event.button !== 0) return;
+      if (event.button !== 0) return;
+      let active = event.target?.closest?.("[data-cms-canvas-active]");
+      // Start selecting and dragging from the same press. Previously the
+      // image had to be clicked once, released, then dragged in a second move.
+      if (!active) {
+        onClick(event);
+        active = selected;
+      }
+      if (!active) return;
       const isImage = active.matches("img,video,source") || hasBackgroundImage(active);
       const rect = isImage && active.matches("img,video,source") ? getCropViewport(active) : active.getBoundingClientRect();
       const pos = active.matches("img,video,source") ? getComputedStyle(active).objectPosition : getComputedStyle(active).backgroundPosition;

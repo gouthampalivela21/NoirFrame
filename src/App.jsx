@@ -4,7 +4,7 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import CmsCanvasBridge from "./components/CmsCanvasBridge.jsx";
-import { LiveCmsProvider } from "./context/LiveCmsContext.jsx";
+import { LiveCmsProvider, useLiveCms } from "./context/LiveCmsContext.jsx";
 
 
 // Public Pages
@@ -21,6 +21,7 @@ const AdminDashboard = lazy(() => import("./admin/AdminDashboard.jsx"));
 
 function AppShell() {
   const location = useLocation();
+  const { cms } = useLiveCms();
   const isAdmin =
     location.pathname === "/gouthamspace" ||
     location.pathname.startsWith("/gouthamspace/");
@@ -32,6 +33,21 @@ function AppShell() {
     location.pathname.startsWith("/stories") ||
     location.pathname.startsWith("/journeys") ||
     location.pathname.startsWith("/studio");
+  const cmsPageId = location.pathname === "/"
+    ? "hero"
+    : location.pathname.startsWith("/experiences")
+      ? "websiteExperience"
+      : location.pathname.startsWith("/journeys")
+        ? "journeys"
+        : location.pathname.startsWith("/stories")
+          ? "stories"
+          : location.pathname.startsWith("/studio")
+            ? "studio"
+            : location.pathname.startsWith("/book") || location.pathname.startsWith("/contact")
+              ? "booking"
+              : null;
+  const isCmsPreview = new URLSearchParams(location.search).get("cmsPreview") === "1";
+  const isUnpublishedPage = !isAdmin && !isCmsPreview && cmsPageId && cms.pagePublication?.[cmsPageId] === false;
 
   const scrollToHashTarget = React.useCallback((targetId) => {
     if (!targetId) return;
@@ -83,7 +99,13 @@ function AppShell() {
           backgroundColor: isAdmin ? "#FAF8F5" : isExperience ? "#050505" : isEditorial ? "#f7ede0" : undefined,
         }}
       >
-        <Routes location={location} key={isAdmin ? "admin-shell" : location.pathname}>
+        {isUnpublishedPage ? (
+          <section className="cms-page-unpublished" aria-live="polite">
+            <p>PAGE UNAVAILABLE</p>
+            <h1>This page is currently unpublished.</h1>
+            <a href="/">Return to the homepage</a>
+          </section>
+        ) : <Routes location={location} key={isAdmin ? "admin-shell" : location.pathname}>
             {/* Admin Dashboard & Live CMS */}
             <Route
               path="/gouthamspace/*"
@@ -231,7 +253,7 @@ function AppShell() {
 
             {/* Fallback for all other routes redirects to home */}
             <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        </Routes>}
       </main>
 
       {!isAdmin && <Footer />}

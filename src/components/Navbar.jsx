@@ -54,7 +54,7 @@ const itemVariants = {
 };
 
 export default function Navbar() {
-  const { navigation, branding } = useLiveCms();
+  const { navigation, branding, cms } = useLiveCms();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const ctaBtnRef = useRef(null);
@@ -132,6 +132,17 @@ export default function Navbar() {
 
   const isReduced = prefersReducedMotion();
   const navLinks = Array.isArray(navigation) && navigation.length ? navigation : NAV_LINKS;
+  const visibleNavLinks = navLinks.filter((link) => {
+    const destination = String(link.to || "");
+    const pageId = destination === "/" ? "hero"
+      : destination.startsWith("/experiences") ? "websiteExperience"
+        : destination.startsWith("/journeys") ? "journeys"
+          : destination.startsWith("/stories") ? "stories"
+            : destination.startsWith("/studio") ? "studio"
+              : destination.startsWith("/book") || destination.startsWith("/contact") ? "booking"
+                : null;
+    return !pageId || cms.pagePublication?.[pageId] !== false;
+  });
   const isHome = location.pathname === "/";
   const isExperienceDark =
     location.pathname.startsWith("/experiences") ||
@@ -178,7 +189,7 @@ export default function Navbar() {
 
           {/* Desktop Navigation */}
           <nav className="navbar__center-nav" aria-label="Primary Navigation">
-            {navLinks.map((link) => {
+            {visibleNavLinks.map((link) => {
               const active = isLinkActive(link);
               return (
                 <Link
@@ -278,7 +289,7 @@ export default function Navbar() {
               <div className="mobile-apple-nav__inner">
                 {/* Navigation Links Stack */}
                 <nav className="mobile-apple-nav__links" aria-label="Mobile Navigation">
-                  {navLinks.map((link, idx) => {
+                  {visibleNavLinks.map((link, idx) => {
                     const active = isLinkActive(link);
                     return (
                       <motion.div
