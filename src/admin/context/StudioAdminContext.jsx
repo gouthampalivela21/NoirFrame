@@ -21,6 +21,7 @@ import {
   defaultLiveCmsWebsiteExperience,
 } from "../../data/liveCmsDefaults.js";
 import { CATEGORIES_CONFIG } from "../../data/bookingQuestions.js";
+import { withoutDemoPhotoReferences } from "../../utils/demoPhotoPlaceholders.js";
 
 const StudioAdminContext = createContext(null);
 
@@ -45,7 +46,7 @@ export function StudioAdminProvider({ children }) {
   const [team, setTeam] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [cmsData, setCmsData] = useState({
+  const [cmsData, setCmsData] = useState(() => withoutDemoPhotoReferences({
     hero: {
       headline: "Visual Stories, Framed Differently",
       subheadline: "Fine-art photography, editorial portraiture, and cinematic storytelling.",
@@ -86,7 +87,7 @@ export function StudioAdminProvider({ children }) {
     services: [],
     testimonials: [],
     mobileContent: {},
-  });
+  }));
   const cmsDataRef = useRef(cmsData);
   const cmsHistoryRef = useRef({ past: [], future: [] });
   const lastPublishedCMSRef = useRef(null);
@@ -97,7 +98,7 @@ export function StudioAdminProvider({ children }) {
 
   const commitCMSDraft = useCallback((updater) => {
     const previous = cmsDataRef.current;
-    const next = typeof updater === "function" ? updater(previous) : updater;
+    const next = withoutDemoPhotoReferences(typeof updater === "function" ? updater(previous) : updater);
     if (!next || next === previous) return;
     cmsHistoryRef.current.past = [...cmsHistoryRef.current.past.slice(-39), previous];
     cmsHistoryRef.current.future = [];
@@ -143,7 +144,7 @@ export function StudioAdminProvider({ children }) {
     try {
       const rawDraft = window.localStorage.getItem(CMS_DRAFT_KEY);
       if (rawDraft) {
-        const parsed = JSON.parse(rawDraft);
+        const parsed = withoutDemoPhotoReferences(JSON.parse(rawDraft));
         if (parsed && JSON.stringify(parsed) !== JSON.stringify(cmsData)) setRecoverableCMSDraft(parsed);
       }
     } catch { /* Ignore an invalid or unavailable local draft. */ }
@@ -227,7 +228,7 @@ export function StudioAdminProvider({ children }) {
         setInvoices(invoicesRes.invoices);
       }
       if (cmsRes && cmsRes.cms) {
-        setCmsData((prev) => ({
+        setCmsData((prev) => withoutDemoPhotoReferences({
           ...prev,
           ...cmsRes.cms,
           mobileContent: cmsRes.cms.mobileContent && typeof cmsRes.cms.mobileContent === "object" ? cmsRes.cms.mobileContent : (prev.mobileContent || {}),

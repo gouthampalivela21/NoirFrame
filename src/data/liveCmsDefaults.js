@@ -2,6 +2,7 @@
 // been configured in a production environment.
 import { EDITORIAL_STORIES } from "./editorialStories.js";
 import { CATEGORIES_CONFIG } from "./bookingQuestions.js";
+import { withoutDemoPhotoReferences } from "../utils/demoPhotoPlaceholders.js";
 
 export const defaultLiveCmsCategories = [
   {
@@ -332,7 +333,7 @@ export function withLiveCmsDefaults(cms = {}) {
   const journeys = cms.journeys || {};
   const studio = cms.studio || {};
 
-  return {
+  return withoutDemoPhotoReferences({
     ...cms,
     categories:
       Array.isArray(cms.categories) && cms.categories.length
@@ -383,5 +384,5 @@ export function withLiveCmsDefaults(cms = {}) {
           : defaultLiveCmsStudio.spaces,
       founder: { ...defaultLiveCmsStudio.founder, ...studio.founder },
     },
-  };
+  });
 }

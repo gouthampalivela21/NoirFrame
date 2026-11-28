@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { useLiveCms } from "../context/LiveCmsContext.jsx";
 import { applyCmsImageObjectPosition, applyCmsImageSource, applyCmsImageZoom } from "../utils/cmsCanvasImage.js";
+import { IMAGE_PLACEHOLDER_SOURCE, isDemoPhotoSource } from "../utils/demoPhotoPlaceholders.js";
 
 function normalizeRoute(route) { return route.replace(/\/$/, "") || "/"; }
 function hasBackgroundImage(element) { return /url\(/i.test(getComputedStyle(element).backgroundImage); }
@@ -145,6 +146,55 @@ export default function CmsCanvasBridge() {
   const canvasMode = previewMode && new URLSearchParams(window.location.search).get("cmsCanvas") === "1";
   const mode = new URLSearchParams(window.location.search).get("cmsViewport") || (window.matchMedia("(max-width: 680px)").matches ? "mobile" : "desktop");
   const canvasEdits = normalizeCanvasEdits(cms.canvasEdits);
+
+  // Replace removed demo photos and empty/broken media with a neutral vector
+  // placeholder on every page and viewport. User uploaded image URLs are kept.
+  useEffect(() => {
+    const replaceWithPlaceholder = (image) => {
+      if (!image?.matches?.("img")) return;
+      const picture = image.closest("picture");
+      const sources = Array.from(picture?.querySelectorAll("source") || []);
+      const imageSrc = image.getAttribute("src") || "";
+      const sourceValues = sources.map((source) => source.getAttribute("srcset") || "");
+      const hasSource = Boolean(imageSrc.trim() || sourceValues.some((source) => source.trim()));
+      const isDemo = isDemoPhotoSource(imageSrc) || sourceValues.some(isDemoPhotoSource);
+      const isPlaceholder = image.dataset.siteImagePlaceholder === "true";
+
+      if (isPlaceholder && imageSrc === IMAGE_PLACEHOLDER_SOURCE) return;
+      if (isPlaceholder && hasSource && !isDemo && imageSrc !== IMAGE_PLACEHOLDER_SOURCE) {
+        image.removeAttribute("data-site-image-placeholder");
+        return;
+      }
+
+      if (isDemo || !hasSource || (image.complete && image.naturalWidth === 0)) {
+        image.dataset.siteImagePlaceholder = "true";
+        image.alt = "Image placeholder";
+        sources.forEach((source) => source.removeAttribute("srcset"));
+        image.setAttribute("src", IMAGE_PLACEHOLDER_SOURCE);
+      }
+    };
+    const scan = (root = document) => {
+      if (root.matches?.("img")) replaceWithPlaceholder(root);
+      root.querySelectorAll?.("img").forEach(replaceWithPlaceholder);
+    };
+    const onImageError = (event) => replaceWithPlaceholder(event.target);
+    scan();
+    const observer = new MutationObserver((records) => records.forEach((record) => {
+      if (record.type === "attributes") {
+        const target = record.target;
+        replaceWithPlaceholder(target.matches?.("img") ? target : target.closest?.("picture")?.querySelector("img"));
+      }
+      record.addedNodes?.forEach((node) => {
+        if (node.nodeType === Node.ELEMENT_NODE) scan(node);
+      });
+    }));
+    if (document.body) observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["src", "srcset"] });
+    document.addEventListener("error", onImageError, true);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("error", onImageError, true);
+    };
+  }, []);
 
   useEffect(() => {
     const pageRoute = normalizeRoute(location.pathname);

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { supabase } from "../lib/supabase.js";
 import { withLiveCmsDefaults } from "../data/liveCmsDefaults.js";
+import { withoutDemoPhotoReferences } from "../utils/demoPhotoPlaceholders.js";
 
 const LiveCmsContext = createContext(null);
 const STORAGE_KEY = "phantom_labs_live_cms_v3";
@@ -71,7 +72,7 @@ export function LiveCmsProvider({ children }) {
 
       if (!previewCmsRef.current) setCms(withLiveCmsDefaults(data.cms));
       try {
-        if (!previewMode) localStorage.setItem(STORAGE_KEY, JSON.stringify(data.cms));
+        if (!previewMode) localStorage.setItem(STORAGE_KEY, JSON.stringify(withoutDemoPhotoReferences(data.cms)));
       } catch {}
       setError(null);
     } catch (err) {
