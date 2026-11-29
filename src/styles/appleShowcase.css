@@ -78,16 +78,7 @@
 
 /* Subtle left atmospheric dusk scrim preserving bright sunset clouds and villa */
 .hero-showcase__scrim {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg var(--in-oklab),
-    rgba(12, 14, 17, 0.42) 0%,
-    rgba(12, 14, 17, 0.22) 26%,
-    rgba(12, 14, 17, 0) 46%
-  );
+  display: none;
 }
 
 .hero-showcase__copy-layer {
@@ -198,13 +189,7 @@
 
   /* Subtle atmospheric dusk scrim behind upper-middle sky typography above villa roof */
   .hero-showcase__scrim {
-    background: linear-gradient(
-      180deg var(--in-oklab),
-      rgba(12, 16, 24, 0.18) 0%,
-      rgba(12, 16, 24, 0.42) 31%,
-      rgba(12, 16, 24, 0.26) 44%,
-      rgba(12, 16, 24, 0) 58%
-    );
+    display: none;
   }
 
   .hero-showcase__copy-block {

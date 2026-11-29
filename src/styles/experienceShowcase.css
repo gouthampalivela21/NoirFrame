@@ -593,14 +593,7 @@
 }
 
 .mbp-scene__scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(6, 7, 10, 0.68) 0%,
-    rgba(6, 7, 10, 0.25) 48%,
-    rgba(6, 7, 10, 0.04) 100%
-  );
+  display: none;
 }
 
 .mbp-scene--hero__copy {
@@ -681,7 +674,7 @@
   position: absolute;
   inset: auto 0 0 0;
   padding: 2cqw 1.8cqw 1.4cqw;
-  background: linear-gradient(180deg, transparent 0%, rgba(5, 5, 7, 0.88) 100%);
+  background: transparent;
   display: flex;
   justify-content: space-between;
   font-size: 1.15cqw;
@@ -773,7 +766,7 @@
   position: absolute;
   inset: auto 0 0 0;
   padding: 3cqw 1.6cqw 1.8cqw;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.85) 100%);
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: 0.4cqw;
@@ -912,7 +905,7 @@
 }
 
 .mbp-scene__scrim--final {
-  background: radial-gradient(circle at 50% 50%, rgba(5, 5, 7, 0.38) 0%, rgba(5, 5, 7, 0.76) 100%);
+  display: none;
 }
 
 .mbp-scene--final__overlay {
@@ -1142,7 +1135,7 @@
 .inside-thumb__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.65) 0%, transparent 70%);
+  background: transparent;
   display: flex;
   align-items: flex-end;
   padding: 18px;
@@ -1599,9 +1592,7 @@ dialog.inside-modal::backdrop {
 }
 
 .inside-stage__scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, rgba(0, 0, 0, 0.65) 0%, transparent 72%);
+  display: none;
 }
 
 .inside-stage__hero-copy {
@@ -1842,7 +1833,7 @@ dialog.inside-modal::backdrop {
   position: absolute;
   inset: auto 0 0 0;
   padding: 28px 14px 16px;
-  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.88) 100%);
+  background: transparent;
   display: flex;
   flex-direction: column;
   gap: 4px;

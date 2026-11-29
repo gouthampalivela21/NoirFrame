@@ -1443,11 +1443,7 @@
   aspect-ratio: auto;
 }
 .editorial-page--fashion .editorial-opening-photo::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(0,0,0,.06) 32%, rgba(0,0,0,.54) 100%);
+  display: none;
 }
 .editorial-page--fashion .editorial-opening-photo img { object-fit: cover; }
 .editorial-page--fashion .editorial-opening-copy {
@@ -1567,7 +1563,7 @@
   max-height: none;
 }
 .editorial-page--fashion .editorial-opening-photo::after {
-  background: linear-gradient(180deg, rgba(0,0,0,.2) 0%, rgba(0,0,0,0) 32%, rgba(0,0,0,.62) 100%);
+  display: none;
 }
 .editorial-page--fashion .editorial-opening-copy {
   top: auto;
@@ -1711,7 +1707,7 @@
   scroll-margin-top: 0;
 }
 .editorial-page--fashion .editorial-opening-photo::after {
-  background: linear-gradient(180deg, rgba(0,0,0,.02) 38%, rgba(0,0,0,.58) 100%);
+  display: none;
 }
 .editorial-page--fashion .editorial-opening-copy {
   top: auto;
@@ -2039,7 +2035,7 @@
   filter: none;
 }
 .editorial-page--fashion .editorial-experience-overlay {
-  background: linear-gradient(180deg, rgba(0, 0, 0, .18) 0%, rgba(0, 0, 0, .08) 42%, rgba(0, 0, 0, .28) 100%);
+  display: none;
 }
 .editorial-page--fashion .editorial-experience-copy {
   width: min(1160px, 100%);
@@ -2165,8 +2161,7 @@
   object-position: center 38%;
 }
 .editorial-page--fashion .editorial-long-image-overlay {
-  z-index: 1;
-  background: linear-gradient(180deg, rgba(0, 0, 0, .18) 0%, rgba(0, 0, 0, .08) 48%, rgba(0, 0, 0, .3) 100%);
+  display: none;
 }
 .editorial-page--fashion .editorial-long-image-copy {
   position: absolute;
