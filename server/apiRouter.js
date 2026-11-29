@@ -26,27 +26,83 @@ import {
 import { saveUploadedFile, handleFileDownload, saveCmsImage, createCmsImageUpload } from "./uploads.js";
 import { verifyFounderRequest } from "./adminAuth.js";
 
+const MAX_JSON_BODY_BYTES = 23 * 1024 * 1024;
+const RATE_WINDOW_MS = 10 * 60 * 1000;
+const rateBuckets = new Map();
+
+function getRequestIp(req) {
+  // Vercel overwrites x-real-ip at its edge. In local development, use the
+  // socket address and ignore caller-controlled forwarding headers.
+  const platformIp = process.env.VERCEL ? req.headers?.["x-real-ip"] : "";
+  return String(platformIp || req.socket?.remoteAddress || "unknown")
+    .split(",")[0]
+    .trim()
+    .slice(0, 80);
+}
+
+function applyRateLimit(req, res, key, limit) {
+  const now = Date.now();
+  if (rateBuckets.size > 5000) {
+    for (const [bucketKey, bucket] of rateBuckets) {
+      if (bucket.resetAt <= now) rateBuckets.delete(bucketKey);
+    }
+  }
+  const bucketKey = `${key}:${getRequestIp(req)}`;
+  let bucket = rateBuckets.get(bucketKey);
+  if (!bucket || bucket.resetAt <= now) bucket = { count: 0, resetAt: now + RATE_WINDOW_MS };
+  bucket.count += 1;
+  rateBuckets.set(bucketKey, bucket);
+  if (bucket.count <= limit) return true;
+  res.setHeader("Retry-After", String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))));
+  sendJson(res, 429, { success: false, error: "Too many requests. Please try again shortly." });
+  return false;
+}
+
 function parseJsonBody(req) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     if (req.body && typeof req.body === "object") {
+      if (Buffer.byteLength(JSON.stringify(req.body)) > MAX_JSON_BODY_BYTES) {
+        const err = new Error("Request body is too large.");
+        err.statusCode = 413;
+        reject(err);
+        return;
+      }
       resolve(req.body);
       return;
     }
+    const contentLength = Number(req.headers?.["content-length"] || 0);
+    if (contentLength > MAX_JSON_BODY_BYTES) {
+      const err = new Error("Request body is too large.");
+      err.statusCode = 413;
+      reject(err);
+      return;
+    }
     let data = "";
+    let tooLarge = false;
     req.on("data", (chunk) => {
+      if (tooLarge) return;
       data += chunk;
-      if (data.length > 25 * 1024 * 1024) {
-        req.destroy();
+      if (Buffer.byteLength(data) > MAX_JSON_BODY_BYTES) {
+        tooLarge = true;
+        data = "";
       }
     });
     req.on("end", () => {
+      if (tooLarge) {
+        const err = new Error("Request body is too large.");
+        err.statusCode = 413;
+        reject(err);
+        return;
+      }
       try {
         resolve(data ? JSON.parse(data) : {});
       } catch {
-        resolve({});
+        const err = new Error("Request body must be valid JSON.");
+        err.statusCode = 400;
+        reject(err);
       }
     });
-    req.on("error", () => resolve({}));
+    req.on("error", reject);
   });
 }
 
@@ -56,6 +112,12 @@ function sendJson(res, statusCode, payload) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.end(JSON.stringify(payload));
+}
+
+function safeErrorMessage(err, fallback = "The request could not be completed.") {
+  return Number(err?.statusCode) > 0 && Number(err.statusCode) < 500 && err.message
+    ? err.message
+    : fallback;
 }
 
 export async function handleApiRequest(req, res) {
@@ -86,6 +148,7 @@ export async function handleApiRequest(req, res) {
     !publicBookingSubmission &&
     !publicReferenceUpload
   ) {
+    if (!applyRateLimit(req, res, "founder-api", 120)) return true;
     const authorization = await verifyFounderRequest(req);
     if (!authorization.ok) {
       sendJson(res, authorization.status, {
@@ -96,6 +159,9 @@ export async function handleApiRequest(req, res) {
     }
   }
 
+  if (publicBookingSubmission && !applyRateLimit(req, res, "booking", 8)) return true;
+  if (publicReferenceUpload && !applyRateLimit(req, res, "reference-upload", 12)) return true;
+
   // -------------------------------------------------------------------------
   // SUMMARY METRICS: GET /api/admin/summary
   // -------------------------------------------------------------------------
@@ -105,7 +171,7 @@ export async function handleApiRequest(req, res) {
         const summary = await getLiveSummary();
         sendJson(res, 200, { success: true, summary });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -125,7 +191,7 @@ export async function handleApiRequest(req, res) {
         const bookings = await getAllBookings({ search, status, category });
         sendJson(res, 200, { success: true, bookings });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -184,7 +250,7 @@ export async function handleApiRequest(req, res) {
         const updated = await updateBooking(bookingId, body);
         sendJson(res, 200, { success: true, booking: updated });
       } catch (err) {
-        sendJson(res, err.statusCode || 500, { success: false, error: err.message });
+        sendJson(res, err.statusCode || 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -194,7 +260,7 @@ export async function handleApiRequest(req, res) {
         await deleteBooking(bookingId);
         sendJson(res, 200, { success: true, message: "Booking deleted" });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -212,7 +278,7 @@ export async function handleApiRequest(req, res) {
         const projects = await getAllProjects();
         sendJson(res, 200, { success: true, projects });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -223,7 +289,7 @@ export async function handleApiRequest(req, res) {
         const created = await createProjectRecord(body);
         sendJson(res, 201, { success: true, project: created });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -242,7 +308,7 @@ export async function handleApiRequest(req, res) {
         const updated = await updateProjectRecord(projectId, body);
         sendJson(res, 200, { success: true, project: updated });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -252,7 +318,7 @@ export async function handleApiRequest(req, res) {
         await deleteProjectRecord(projectId);
         sendJson(res, 200, { success: true, message: "Project deleted" });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -270,7 +336,7 @@ export async function handleApiRequest(req, res) {
         const clients = await getAllClients();
         sendJson(res, 200, { success: true, clients });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -281,7 +347,7 @@ export async function handleApiRequest(req, res) {
         const created = await createClientRecord(body);
         sendJson(res, 201, { success: true, client: created });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -299,7 +365,7 @@ export async function handleApiRequest(req, res) {
         const updated = await updateClientRecord(clientId, body);
         sendJson(res, 200, { success: true, client: updated });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -309,7 +375,7 @@ export async function handleApiRequest(req, res) {
         await deleteClientRecord(clientId);
         sendJson(res, 200, { success: true, message: "Client deleted" });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -324,7 +390,7 @@ export async function handleApiRequest(req, res) {
         const invoices = await getAllInvoices();
         sendJson(res, 200, { success: true, invoices });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -335,7 +401,7 @@ export async function handleApiRequest(req, res) {
         const created = await createInvoiceRecord(body);
         sendJson(res, 201, { success: true, invoice: created });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -350,7 +416,7 @@ export async function handleApiRequest(req, res) {
         const updated = await updateInvoiceRecord(invId, body);
         sendJson(res, 200, { success: true, invoice: updated });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -365,7 +431,7 @@ export async function handleApiRequest(req, res) {
         const cms = await getCMSContent();
         sendJson(res, 200, { success: true, cms, storageMode: getCMSStorageMode() });
       } catch (err) {
-        sendJson(res, err.statusCode || 500, { success: false, error: err.message });
+        sendJson(res, err.statusCode || 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -379,7 +445,7 @@ export async function handleApiRequest(req, res) {
           : await updateCMSContent(body);
         sendJson(res, 200, { success: true, cms: updated, storageMode: getCMSStorageMode() });
       } catch (err) {
-        sendJson(res, err.statusCode || 500, { success: false, error: err.message });
+        sendJson(res, err.statusCode || 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -397,7 +463,7 @@ export async function handleApiRequest(req, res) {
       } catch (err) {
         sendJson(res, err.statusCode || 400, {
           success: false,
-          error: err.message || "Could not prepare the image upload.",
+          error: safeErrorMessage(err, "Could not prepare the image upload."),
         });
       }
       return true;
@@ -415,7 +481,7 @@ export async function handleApiRequest(req, res) {
       } catch (err) {
         sendJson(res, err.statusCode || 400, {
           success: false,
-          error: err.message || "Image upload failed.",
+          error: safeErrorMessage(err, "Image upload failed."),
         });
       }
       return true;
@@ -433,7 +499,7 @@ export async function handleApiRequest(req, res) {
         const team = await getAllTeamMembers();
         sendJson(res, 200, { success: true, team });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -444,7 +510,7 @@ export async function handleApiRequest(req, res) {
         const created = await createTeamMemberRecord(body);
         sendJson(res, 201, { success: true, member: created });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -459,7 +525,7 @@ export async function handleApiRequest(req, res) {
         const bookings = await getAllCalendarBookings();
         sendJson(res, 200, { success: true, bookings });
       } catch (err) {
-        sendJson(res, 500, { success: false, error: err.message });
+        sendJson(res, 500, { success: false, error: safeErrorMessage(err) });
       }
       return true;
     }
@@ -488,7 +554,18 @@ export async function handleApiRequest(req, res) {
   }
 
   if (pathname.startsWith("/api/uploads/")) {
-    const fileId = decodeURIComponent(pathname.replace("/api/uploads/", "").trim());
+    const encodedFileId = pathname.replace("/api/uploads/", "").trim();
+    let fileId = "";
+    try {
+      fileId = decodeURIComponent(encodedFileId);
+    } catch {
+      sendJson(res, 404, { success: false, error: "Attachment not found." });
+      return true;
+    }
+    if (!/^att_[a-zA-Z0-9_-]{1,100}$/.test(fileId)) {
+      sendJson(res, 404, { success: false, error: "Attachment not found." });
+      return true;
+    }
     if (req.method === "GET") {
       await handleFileDownload(req, res, fileId);
       return true;

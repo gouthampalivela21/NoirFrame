@@ -163,6 +163,12 @@ img {
   max-width: 100%;
 }
 
+body.site-image-protection :is(img, picture, video, canvas) {
+  -webkit-user-drag: none !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
 ::selection {
   background: #0A0A0A;
   color: #FFFFFF;
@@ -318,6 +324,32 @@ img {
   transition: background-color 0.3s var(--ease-cinema),
               border-color 0.3s var(--ease-cinema);
 }
+
+/* A single site-wide offer strip sits immediately below the fixed navigation. */
+.promotion-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  min-height: 48px;
+  margin-top: var(--nav-height, 50px);
+  padding: 6px 16px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #f7f6f2;
+  color: #26231f;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.promotion-bar__link {
+  flex: 0 0 auto;
+  color: #8b6033;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+.promotion-bar__link:hover { color: #553718; }
 
 .navbar.is-scrolled {
   background: rgba(245, 244, 241, 0.95);

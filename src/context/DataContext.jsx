@@ -16,7 +16,6 @@ import {
 import { galleryStrip as codeGalleryStrip } from "../data/gallery.js";
 import { services as codeServices } from "../data/services.js";
 
-import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
 import {
   fetchPublishedContent,
   savePublishedContent,
@@ -478,7 +477,7 @@ export function DataProvider({ children }) {
   }, []);
 
   /**
-   * 4. Centralized atomic state updater + localStorage + Supabase save.
+   * 4. Centralized atomic state updater + localStorage + founder-authenticated API save.
    */
   const persistAndSet = useCallback(async (updater) => {
     const previous = dataRef.current;
@@ -496,15 +495,9 @@ export function DataProvider({ children }) {
       console.warn("[CMS] Failed to save local state:", error);
     }
 
-    // Persist to Supabase with authenticated session token
+    // Persist through the founder-authenticated API; never write from the public client.
     try {
-      let token = null;
-      if (isSupabaseConfigured && supabase) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        token = sessionData?.session?.access_token;
-      }
-
-      const backendResult = await savePublishedContent(nextState, token);
+      const backendResult = await savePublishedContent(nextState);
       return backendResult;
     } catch (error) {
       console.error("[CMS] Backend save exception:", error);
@@ -1384,12 +1377,7 @@ export function DataProvider({ children }) {
 
     // Also persist reset to Supabase
     try {
-      let token = null;
-      if (isSupabaseConfigured && supabase) {
-        const { data: sessionData } = await supabase.auth.getSession();
-        token = sessionData?.session?.access_token;
-      }
-      await savePublishedContent(defaultState, token);
+      await savePublishedContent(defaultState);
     } catch (e) {}
 
     return defaultState;

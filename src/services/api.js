@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "../lib/supabase.js";
+import { auth } from "../lib/firebase.js";
 
 const CONTENT_TABLE = "site_content";
 const STORAGE_KEY = "phantom_labs_cms_v1";
@@ -110,7 +111,7 @@ export function fetchPublishedContent(forceRefresh = false) {
  * Save published CMS content to Supabase site_content table
  * and update both in-memory and localStorage caches synchronously.
  */
-export async function savePublishedContent(data, token) {
+export async function savePublishedContent(data) {
   // 1. Instantly update in-memory cache and localStorage (optimistic)
   memoryCache = { data, timestamp: Date.now() };
 
@@ -119,51 +120,22 @@ export async function savePublishedContent(data, token) {
   } catch (e) {}
 
   let savedToRemote = false;
-
-  // 2. Supabase Cloud Database (Primary persistent storage)
-  if (isSupabaseConfigured && supabase) {
-    const columnCandidates = [
-      detectedColumn,
-      "data",
-      "content",
-      "json",
-      "payload",
-      "value",
-      "site_data",
-      "body",
-    ].filter((v, i, a) => a.indexOf(v) === i);
-
-    for (const col of columnCandidates) {
-      if (savedToRemote) break;
-
-      try {
-        const payload = {
-          id: 1,
-          [col]: data,
-          updated_at: new Date().toISOString(),
-        };
-
-        const { error } = await supabase
-          .from(CONTENT_TABLE)
-          .upsert(payload, { onConflict: "id" });
-
-        if (!error) {
-          savedToRemote = true;
-          detectedColumn = col;
-          break;
-        } else {
-          // Retry with string primary key id: "1"
-          const { error: textErr } = await supabase
-            .from(CONTENT_TABLE)
-            .upsert({ ...payload, id: "1" }, { onConflict: "id" });
-
-          if (!textErr) {
-            savedToRemote = true;
-            detectedColumn = col;
-            break;
-          }
-        }
-      } catch (e) {}
+  const user = auth.currentUser;
+  if (isSupabaseConfigured && supabase && user) {
+    try {
+      const idToken = await user.getIdToken();
+      const response = await fetch("/api/admin/cms", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify(data),
+      });
+      const result = await response.json().catch(() => ({}));
+      savedToRemote = response.ok && result.success === true;
+    } catch {
+      savedToRemote = false;
     }
   }
 

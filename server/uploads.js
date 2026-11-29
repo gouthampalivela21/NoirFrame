@@ -20,20 +20,70 @@ if (!fs.existsSync(PUBLIC_UPLOADS_DIR)) {
   fs.mkdirSync(PUBLIC_UPLOADS_DIR, { recursive: true });
 }
 
-const MAX_NON_IMAGE_UPLOAD_BYTES = 15 * 1024 * 1024; // Documents and booking references only.
+const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
+const MAX_CMS_IMAGE_BYTES = 20 * 1024 * 1024;
+const ALLOWED_IMAGE_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+  "image/gif",
+]);
 
-const ALLOWED_MIME_PREFIXES = [
-  "image/",
-  "application/pdf",
-  "text/plain",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.",
-];
+const ALLOWED_ATTACHMENT_TYPES = new Set([...ALLOWED_IMAGE_TYPES, "application/pdf"]);
 
 function isAllowedMime(mime) {
   const m = String(mime || "").toLowerCase();
   if (!m) return false;
-  return ALLOWED_MIME_PREFIXES.some((prefix) => m.startsWith(prefix));
+  return ALLOWED_ATTACHMENT_TYPES.has(m);
+}
+
+function matchesFileSignature(buffer, mimeType) {
+  if (mimeType === "image/jpeg") return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+  if (mimeType === "image/png") return buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+  if (mimeType === "image/webp") return buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WEBP";
+  if (mimeType === "image/gif") return ["GIF87a", "GIF89a"].includes(buffer.toString("ascii", 0, 6));
+  if (mimeType === "image/avif") return buffer.toString("ascii", 4, 8) === "ftyp" && /^(avif|avis)$/.test(buffer.toString("ascii", 8, 12));
+  if (mimeType === "application/pdf") return buffer.toString("ascii", 0, 5) === "%PDF-";
+  return false;
+}
+
+function requireMatchingFileSignature(buffer, mimeType) {
+  if (matchesFileSignature(buffer, mimeType)) return;
+  const err = new Error("The file content does not match its declared file type.");
+  err.statusCode = 400;
+  throw err;
+}
+
+function decodeBase64Upload(base64Data, maxBytes) {
+  if (typeof base64Data !== "string" || !base64Data || base64Data.length > Math.ceil(maxBytes * 4 / 3) + 512) {
+    const err = new Error("The uploaded file is empty or exceeds the size limit.");
+    err.statusCode = base64Data?.length ? 413 : 400;
+    throw err;
+  }
+  const pureBase64 = base64Data.replace(/^data:[^;]+;base64,/, "");
+  if (!/^[A-Za-z0-9+/]*={0,2}$/.test(pureBase64) || pureBase64.length % 4 === 1) {
+    const err = new Error("The uploaded file is invalid.");
+    err.statusCode = 400;
+    throw err;
+  }
+  const buffer = Buffer.from(pureBase64, "base64");
+  if (!buffer.length || buffer.length > maxBytes) {
+    const err = new Error("The uploaded file is empty or exceeds the size limit.");
+    err.statusCode = buffer.length ? 413 : 400;
+    throw err;
+  }
+  return buffer;
+}
+
+function validateCmsImageType(type) {
+  const mimeType = String(type || "").trim().toLowerCase();
+  if (!ALLOWED_IMAGE_TYPES.has(mimeType)) {
+    const err = new Error("Use a JPEG, PNG, WebP, AVIF, or GIF image.");
+    err.statusCode = 400;
+    throw err;
+  }
+  return mimeType;
 }
 
 function sanitizeFilename(name) {
@@ -43,15 +93,10 @@ function sanitizeFilename(name) {
 
 /** Create a short-lived, founder-authorized upload slot for an original image. */
 export async function createCmsImageUpload({ name, type, size }) {
-  const mimeType = String(type || "").trim().toLowerCase();
-  if (!mimeType.startsWith("image/")) {
-    const err = new Error("Only image uploads are permitted for website media.");
-    err.statusCode = 400;
-    throw err;
-  }
-  if (!Number.isFinite(Number(size)) || Number(size) <= 0) {
-    const err = new Error("Image size must be greater than zero.");
-    err.statusCode = 400;
+  const mimeType = validateCmsImageType(type);
+  if (!Number.isFinite(Number(size)) || Number(size) <= 0 || Number(size) > MAX_CMS_IMAGE_BYTES) {
+    const err = new Error("Image size must be between 1 byte and 20 MB.");
+    err.statusCode = Number(size) > MAX_CMS_IMAGE_BYTES ? 413 : 400;
     throw err;
   }
 
@@ -91,27 +136,9 @@ export async function createCmsImageUpload({ name, type, size }) {
  * Public CMS image upload — saves to public/images/uploads and optionally Supabase storage
  */
 export async function saveCmsImage({ name, type, base64Data }) {
-  if (!base64Data || typeof base64Data !== "string") {
-    const err = new Error("Missing image content.");
-    err.statusCode = 400;
-    throw err;
-  }
-
-  const mimeType = String(type || "image/jpeg").trim().toLowerCase();
-  if (!mimeType.startsWith("image/")) {
-    const err = new Error("Only image uploads are permitted for website media.");
-    err.statusCode = 400;
-    throw err;
-  }
-
-  const pureBase64 = base64Data.replace(/^data:[^;]+;base64,/, "");
-  const buffer = Buffer.from(pureBase64, "base64");
-
-  if (!buffer.length) {
-    const err = new Error("Uploaded image is empty.");
-    err.statusCode = 400;
-    throw err;
-  }
+  const mimeType = validateCmsImageType(type || "image/jpeg");
+  const buffer = decodeBase64Upload(base64Data, MAX_CMS_IMAGE_BYTES);
+  requireMatchingFileSignature(buffer, mimeType);
 
   const cleanName = sanitizeFilename(name || "image.jpg");
   const ext = path.extname(cleanName) || ".jpg";
@@ -170,12 +197,6 @@ export async function saveCmsImage({ name, type, base64Data }) {
  * and record metadata in RLS-protected `public.booking_attachments`.
  */
 export async function saveUploadedFile({ name, type, size, base64Data, bookingId = null }) {
-  if (!base64Data || typeof base64Data !== "string") {
-    const err = new Error("Missing file content.");
-    err.statusCode = 400;
-    throw err;
-  }
-
   const mimeType = String(type || "application/octet-stream").trim().toLowerCase();
   if (!isAllowedMime(mimeType)) {
     const err = new Error("Unsupported file type. Upload images, PDFs, or document files only.");
@@ -183,20 +204,8 @@ export async function saveUploadedFile({ name, type, size, base64Data, bookingId
     throw err;
   }
 
-  const pureBase64 = base64Data.replace(/^data:[^;]+;base64,/, "");
-  const buffer = Buffer.from(pureBase64, "base64");
-
-  if (!buffer.length) {
-    const err = new Error("Uploaded file is empty.");
-    err.statusCode = 400;
-    throw err;
-  }
-
-  if (!mimeType.startsWith("image/") && buffer.length > MAX_NON_IMAGE_UPLOAD_BYTES) {
-    const err = new Error("Document uploads must be 15 MB or smaller.");
-    err.statusCode = 413;
-    throw err;
-  }
+  const buffer = decodeBase64Upload(base64Data, MAX_UPLOAD_BYTES);
+  requireMatchingFileSignature(buffer, mimeType);
 
   const fileId = `att_${Date.now()}_${crypto.randomBytes(8).toString("hex")}`;
   const cleanName = sanitizeFilename(name);

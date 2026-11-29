@@ -2,6 +2,7 @@ import React, { useEffect, Suspense, lazy } from "react";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 
 import Navbar from "./components/Navbar.jsx";
+import PromotionBar from "./components/PromotionBar.jsx";
 import Footer from "./components/Footer.jsx";
 import CmsCanvasBridge from "./components/CmsCanvasBridge.jsx";
 import { LiveCmsProvider, useLiveCms } from "./context/LiveCmsContext.jsx";
@@ -15,6 +16,7 @@ const BookingPage = lazy(() => import("./pages/BookingPage.jsx"));
 const StoriesPage = lazy(() => import("./pages/StoriesPage.jsx"));
 const JourneysPage = lazy(() => import("./pages/JourneysPage.jsx"));
 const StudioPage = lazy(() => import("./pages/StudioPage.jsx"));
+const ClientPortal = lazy(() => import("./pages/ClientPortal.jsx"));
 
 // Admin Dashboard & Live CMS
 const AdminDashboard = lazy(() => import("./admin/AdminDashboard.jsx"));
@@ -25,6 +27,7 @@ function AppShell() {
   const isAdmin =
     location.pathname === "/gouthamspace" ||
     location.pathname.startsWith("/gouthamspace/");
+  const isClientPortal = location.pathname.startsWith("/client-portal");
   const isBooking = location.pathname.startsWith("/book") || location.pathname.startsWith("/contact");
   const isExperience = location.pathname.startsWith("/experiences") || isBooking;
   const isEditorial =
@@ -47,7 +50,45 @@ function AppShell() {
               ? "booking"
               : null;
   const isCmsPreview = new URLSearchParams(location.search).get("cmsPreview") === "1";
+  const isCmsCanvas = isCmsPreview && new URLSearchParams(location.search).get("cmsCanvas") === "1";
   const isUnpublishedPage = !isAdmin && !isCmsPreview && cmsPageId && cms.pagePublication?.[cmsPageId] === false;
+
+  // Discourage casual copying of public-site photos. The CMS canvas is exempt
+  // so its image selection and crop/reposition interactions continue to work.
+  useEffect(() => {
+    if (isAdmin || isCmsCanvas) return undefined;
+    const findMedia = (target) => {
+      const element = target?.nodeType === Node.ELEMENT_NODE ? target : target?.parentElement;
+      return element?.closest?.("img, picture, video, canvas, [data-protected-image]") || null;
+    };
+    const blockMediaAction = (event) => {
+      if (!findMedia(event.target)) return;
+      event.preventDefault();
+    };
+    const blockMediaCopy = (event) => {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed) return;
+      const anchor = selection.anchorNode?.nodeType === Node.ELEMENT_NODE
+        ? selection.anchorNode
+        : selection.anchorNode?.parentElement;
+      const selectionHasMedia = findMedia(event.target) || findMedia(anchor) ||
+        Array.from({ length: selection.rangeCount }, (_, index) => {
+          const fragment = selection.getRangeAt(index).cloneContents();
+          return fragment.querySelector?.("img, picture, video, canvas, [data-protected-image]");
+        }).some(Boolean);
+      if (selectionHasMedia) event.preventDefault();
+    };
+    document.body.classList.add("site-image-protection");
+    document.addEventListener("contextmenu", blockMediaAction, true);
+    document.addEventListener("dragstart", blockMediaAction, true);
+    document.addEventListener("copy", blockMediaCopy, true);
+    return () => {
+      document.body.classList.remove("site-image-protection");
+      document.removeEventListener("contextmenu", blockMediaAction, true);
+      document.removeEventListener("dragstart", blockMediaAction, true);
+      document.removeEventListener("copy", blockMediaCopy, true);
+    };
+  }, [isAdmin, isCmsCanvas]);
 
   const scrollToHashTarget = React.useCallback((targetId) => {
     if (!targetId) return;
@@ -91,12 +132,14 @@ function AppShell() {
   return (
     <>
       <CmsCanvasBridge />
-      {!isAdmin && <Navbar />}
+      {!isAdmin && !isClientPortal && <Navbar />}
+      {!isAdmin && !isClientPortal && <PromotionBar />}
 
       <main
+        className={cms.promotionBar?.published === true ? "site-main--with-promotion" : ""}
         style={{
           minHeight: isAdmin ? "100vh" : isExperience || isEditorial ? "100vh" : undefined,
-          backgroundColor: isAdmin ? "#FAF8F5" : isExperience ? "#050505" : isEditorial ? "#f7ede0" : undefined,
+          backgroundColor: isAdmin || isClientPortal ? "#f7f3ed" : isExperience ? "#050505" : isEditorial ? "#f7ede0" : undefined,
         }}
       >
         {isUnpublishedPage ? (
@@ -120,6 +163,14 @@ function AppShell() {
               }
             />
             {/* Public Website Routes */}
+            <Route
+              path="/client-portal/*"
+              element={
+                <Suspense fallback={<div className="page-loader-placeholder" style={{ minHeight: "100vh", background: "#f7f3ed" }} />}>
+                  <ClientPortal />
+                </Suspense>
+              }
+            />
             <Route
               path="/"
               element={
@@ -256,7 +307,7 @@ function AppShell() {
         </Routes>}
       </main>
 
-      {!isAdmin && <Footer />}
+      {!isAdmin && !isClientPortal && <Footer />}
     </>
   );
 }

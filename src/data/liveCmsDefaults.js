@@ -271,6 +271,13 @@ export const defaultLiveCmsFooter = {
   links: defaultLiveCmsNavigation,
 };
 
+export const defaultLiveCmsPromotionBar = {
+  message: "A little something for the stories ahead — enjoy 50% off your first portrait session for a limited time.",
+  ctaLabel: "Enquire now",
+  ctaHref: "/contact",
+  published: true,
+};
+
 export const defaultLiveCmsBranding = {
   logoLight: "/images/phantom-labs-logo.png",
   logoDark: "/images/phantom-labs-logo-white.png",
@@ -335,6 +342,7 @@ export function withLiveCmsDefaults(cms = {}) {
 
   return withoutDemoPhotoReferences({
     ...cms,
+    promotionBar: { ...defaultLiveCmsPromotionBar, ...(cms.promotionBar || {}) },
     categories:
       Array.isArray(cms.categories) && cms.categories.length
         ? cms.categories

@@ -15,7 +15,9 @@ function apiDevMiddlewarePlugin() {
             console.error('[API Middleware Error]:', err);
             res.statusCode = 500;
             res.setHeader('Content-Type', 'application/json');
-            res.end(JSON.stringify({ error: err.message || 'Internal Server Error' }));
+            res.setHeader('X-Content-Type-Options', 'nosniff');
+            res.setHeader('Cache-Control', 'no-store');
+            res.end(JSON.stringify({ error: 'The request could not be completed.' }));
           }
         } else {
           next();
@@ -32,7 +34,8 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true,
+    host: '127.0.0.1',
+    allowedHosts: ['localhost'],
   },
   build: {
     target: 'esnext',

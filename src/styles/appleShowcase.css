@@ -51,6 +51,14 @@
   overflow: hidden;
 }
 
+/* The shared offer strip already clears the fixed nav, so avoid a second nav-sized gap. */
+.site-main--with-promotion .hero-showcase {
+  margin-top: 0;
+  height: calc(100vh - var(--nav-height) - 48px);
+  height: calc(100svh - var(--nav-height) - 48px);
+  height: calc(100dvh - var(--nav-height) - 48px);
+}
+
 .hero-showcase__media-wrap {
   position: absolute;
   inset: 0;
@@ -321,6 +329,117 @@
   z-index: 1;
   width: 100%;
   height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.websites-showcase__laptop-art {
+  position: relative;
+  width: min(86%, 1040px);
+  filter: drop-shadow(0 34px 48px rgba(0, 0, 0, .48));
+  transform: translateY(-1%);
+}
+
+.websites-showcase__laptop-screen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  padding: clamp(7px, 1vw, 15px) clamp(7px, 1vw, 15px) clamp(13px, 1.6vw, 23px);
+  overflow: hidden;
+  border: 1px solid #565656;
+  border-bottom: 0;
+  border-radius: 20px 20px 5px 5px;
+  background: linear-gradient(135deg, #454545, #111 28%, #090909 72%, #353535);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(0,0,0,.92);
+}
+
+.websites-showcase__laptop-screen::before {
+  position: absolute;
+  z-index: 2;
+  top: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #1d2630;
+  box-shadow: 0 0 0 1px #080808;
+  content: "";
+  transform: translateX(-50%);
+}
+
+.websites-showcase__mock-site {
+  height: 100%;
+  overflow: hidden;
+  background: #f4f1eb;
+  color: #201c18;
+  text-align: left;
+}
+
+.websites-showcase__mock-nav {
+  display: flex;
+  height: 13%;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5%;
+  background: rgba(250, 248, 244, .96);
+  font-family: Arial, sans-serif;
+  font-size: clamp(7px, .75vw, 12px);
+  letter-spacing: .03em;
+}
+
+.websites-showcase__mock-nav > span { font-size: clamp(9px, 1vw, 16px); letter-spacing: .16em; }
+.websites-showcase__mock-nav > span small { display: block; margin-top: 2px; font-size: .38em; letter-spacing: .65em; text-align: center; }
+.websites-showcase__mock-nav b { padding: 8px 14px; border-radius: 30px; background: #171513; color: #fff; font-size: .8em; font-weight: 400; }
+
+.websites-showcase__mock-hero {
+  display: grid;
+  height: 87%;
+  grid-template-columns: .88fr 1.12fr;
+  align-items: stretch;
+}
+
+.websites-showcase__mock-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 7% 8% 7% 11%;
+}
+
+.websites-showcase__mock-copy > span { color: #846542; font-size: clamp(6px, .65vw, 10px); letter-spacing: .22em; }
+.websites-showcase__mock-copy > strong { margin-top: 8%; font-family: Georgia, serif; font-size: clamp(20px, 3vw, 46px); font-weight: 400; letter-spacing: -.055em; line-height: .98; }
+.websites-showcase__mock-copy > small { max-width: 88%; margin-top: 5%; color: #6f685f; font-family: Georgia, serif; font-size: clamp(8px, .8vw, 12px); font-style: italic; line-height: 1.4; }
+.websites-showcase__mock-copy > i { margin-top: 9%; padding-bottom: 4px; border-bottom: 1px solid #9b7b55; color: #715437; font-size: clamp(6px, .62vw, 9px); font-style: normal; letter-spacing: .14em; }
+.websites-showcase__mock-visual { position: relative; overflow: hidden; background: linear-gradient(155deg, #c5c9c4 0%, #e4e0d6 51%, #b6b4a9 100%); }
+.websites-showcase__mock-visual::before { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(37, 42, 37, .17), transparent 52%), repeating-linear-gradient(90deg, transparent 0 18%, rgba(255,255,255,.12) 18.2% 18.4%); content: ""; }
+.websites-showcase__mock-sun { position: absolute; top: 13%; right: 17%; width: 19%; aspect-ratio: 1; border-radius: 50%; background: rgba(242, 226, 197, .85); }
+.websites-showcase__mock-building { position: absolute; right: 13%; bottom: 15%; left: 12%; height: 54%; background: linear-gradient(90deg, #e7e3d9 0 59%, #d3d0c7 59% 100%); box-shadow: 24px 24px 0 rgba(72, 77, 69, .16); }
+.websites-showcase__mock-building::before { position: absolute; right: -9%; bottom: 0; width: 42%; height: 73%; background: #8d938c; content: ""; }
+.websites-showcase__mock-building::after { position: absolute; right: 8%; bottom: 0; width: 24%; height: 45%; background: #343b39; content: ""; }
+.websites-showcase__mock-building i { position: relative; z-index: 1; display: inline-block; width: 11%; height: 31%; margin: 9% 0 0 8%; background: #85908a; }
+.websites-showcase__mock-building b { position: absolute; z-index: 2; right: 35%; bottom: 0; width: 10%; height: 62%; background: #424a46; }
+.websites-showcase__mock-ground { position: absolute; right: 0; bottom: 0; left: 0; height: 16%; background: linear-gradient(180deg, rgba(103, 111, 92, .18), rgba(88, 99, 79, .52)); }
+.websites-showcase__mock-visual > small { position: absolute; right: 6%; bottom: 5%; color: white; font-size: clamp(5px, .53vw, 8px); letter-spacing: .15em; }
+
+.websites-showcase__laptop-base {
+  position: relative;
+  z-index: 3;
+  width: 112%;
+  height: clamp(9px, 1.1vw, 17px);
+  margin-left: -6%;
+  border: 1px solid #656565;
+  border-top: 1px solid #888;
+  border-radius: 2px 2px 50% 50% / 2px 2px 100% 100%;
+  background: linear-gradient(180deg, #d4d4d4 0%, #777 12%, #262626 39%, #5a5a5a 84%, #202020 100%);
+}
+
+.websites-showcase__laptop-base span {
+  display: block;
+  width: 15%;
+  height: 3px;
+  margin: 0 auto;
+  border-radius: 0 0 7px 7px;
+  background: linear-gradient(180deg, #363636, #777);
 }
 
 .websites-showcase__picture {
@@ -374,6 +493,16 @@
     max-width: min(92vw, 680px);
     aspect-ratio: 1056 / 616;
   }
+
+  .websites-showcase__laptop-art {
+    width: 98%;
+  }
+
+  .websites-showcase__laptop-screen {
+    border-radius: 12px 12px 3px 3px;
+  }
+
+  .websites-showcase__mock-nav > div { display: none; }
 }
 
 /* ==========================================================================

@@ -14,8 +14,12 @@ export default function WebsitesShowcase() {
 
   const title = website.title || "Website.";
   const subtitle = website.subtitle || "A better way to experience the web.";
-  const imageDesktop = optimizedImageSrc(website.imageDesktop || "/images/websites-showcase-desktop.jpg");
-  const imageMobile = optimizedImageSrc(website.imageMobile || "/images/websites-showcase-mobile.jpg");
+  const defaultLaptopAssets = ["/images/websites-showcase-desktop.jpg", "/images/websites-showcase-mobile.jpg"];
+  const hasCustomImage = [website.imageDesktop, website.imageMobile].some((image) => image && !defaultLaptopAssets.includes(image));
+  const customDesktop = website.imageDesktop && !defaultLaptopAssets.includes(website.imageDesktop) ? website.imageDesktop : "";
+  const customMobile = website.imageMobile && !defaultLaptopAssets.includes(website.imageMobile) ? website.imageMobile : "";
+  const imageDesktop = optimizedImageSrc(customDesktop || customMobile || "/images/websites-showcase-desktop.jpg");
+  const imageMobile = optimizedImageSrc(customMobile || customDesktop || "/images/websites-showcase-mobile.jpg");
   const ctaLink = website.ctaLink || "/experiences/website-design";
   const imageCropStyle = {
     "--website-image-position-desktop": website.imageDesktopObjectPosition || "50% 50%",
@@ -57,21 +61,38 @@ export default function WebsitesShowcase() {
           aria-label="Explore Website Design Experience"
         >
           <div className="websites-showcase__stage">
-            <picture className="websites-showcase__picture">
-              <source
-                media="(max-width: 768px)"
-                srcSet={imageMobile}
-              />
-              <img
-                src={imageDesktop}
-                alt="Studio laptop displaying the Velora Architecture luxury modern residence website"
-                className="websites-showcase__image"
-                width="1056"
-                height="616"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
+            {hasCustomImage ? (
+              <picture className="websites-showcase__picture">
+                <source media="(max-width: 768px)" srcSet={imageMobile} />
+                <img
+                  src={imageDesktop}
+                  alt="Laptop displaying the Phantom Labs digital experience"
+                  className="websites-showcase__image"
+                  width="1056"
+                  height="616"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+            ) : (
+              <div className="websites-showcase__laptop-art" role="img" aria-label="A laptop displaying a sample architecture studio website">
+                <div className="websites-showcase__laptop-screen">
+                  <div className="websites-showcase__mock-site">
+                    <div className="websites-showcase__mock-nav"><span>ATELIER <small>STUDIO</small></span><div>Projects&nbsp;&nbsp;&nbsp; Studio&nbsp;&nbsp;&nbsp; Journal</div><b>LET’S TALK ↗</b></div>
+                    <div className="websites-showcase__mock-hero">
+                      <div className="websites-showcase__mock-copy"><span>ARCHITECTURE · INTERIORS</span><strong>A quieter<br />way to live.</strong><small>Spaces shaped by light, landscape, and everyday life.</small><i>DISCOVER THE STUDIO&nbsp; ↗</i></div>
+                      <div className="websites-showcase__mock-visual" aria-hidden="true">
+                        <span className="websites-showcase__mock-sun" />
+                        <span className="websites-showcase__mock-building"><i /><i /><i /><b /></span>
+                        <span className="websites-showcase__mock-ground" />
+                        <small>HOUSE IN THE GROVE&nbsp; / &nbsp;01</small>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="websites-showcase__laptop-base"><span /></div>
+              </div>
+            )}
           </div>
         </Link>
       </motion.div>

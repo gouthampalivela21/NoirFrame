@@ -3,7 +3,7 @@ import {
   signInWithPopup,
   signOut,
   onAuthStateChanged,
-} from "firebase/auth";
+} from "@firebase/auth";
 import { auth, googleProvider, isAuthorizedOwner, ADMIN_EMAIL, ADMIN_UID } from "../../lib/firebase.js";
 
 const AdminAuthContext = createContext(null);

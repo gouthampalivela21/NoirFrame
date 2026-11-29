@@ -8,6 +8,8 @@ export default async function handler(req, res) {
     res.statusCode = 405;
     res.setHeader("Allow", "GET");
     res.setHeader("Content-Type", "application/json");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "no-store");
     res.end(JSON.stringify({ success: false, error: "Method not allowed" }));
     return;
   }
@@ -16,6 +18,8 @@ export default async function handler(req, res) {
   if (!handled) {
     res.statusCode = 404;
     res.setHeader("Content-Type", "application/json");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Cache-Control", "no-store");
     res.end(JSON.stringify({ error: "Endpoint not found" }));
   }
 }
