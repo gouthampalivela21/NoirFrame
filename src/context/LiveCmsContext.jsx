@@ -23,6 +23,7 @@ export function LiveCmsProvider({ children }) {
   const previewMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("cmsPreview") === "1";
   const previewCmsRef = React.useRef(null);
   const cmsFetchInFlightRef = React.useRef(false);
+  const [hasResolvedInitialFetch, setHasResolvedInitialFetch] = useState(false);
   const [cms, setCms] = useState(() => {
     try {
       const cached = localStorage.getItem(STORAGE_KEY);
@@ -81,6 +82,7 @@ export function LiveCmsProvider({ children }) {
     } finally {
       cmsFetchInFlightRef.current = false;
       setIsLoading(false);
+      setHasResolvedInitialFetch(true);
     }
   }, [previewMode]);
 
@@ -178,6 +180,7 @@ export function LiveCmsProvider({ children }) {
     testimonials: visibleCms.testimonials || [],
     getStoryById,
     isLoading,
+    hasResolvedInitialFetch,
     error,
     refreshCms: fetchCmsData,
   };

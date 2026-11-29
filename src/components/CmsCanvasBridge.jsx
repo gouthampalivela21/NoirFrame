@@ -141,7 +141,7 @@ function applyEdit(edit) {
 
 export default function CmsCanvasBridge() {
   const location = useLocation();
-  const { cms, isLoading } = useLiveCms();
+  const { cms, hasResolvedInitialFetch } = useLiveCms();
   const previewMode = new URLSearchParams(window.location.search).get("cmsPreview") === "1";
   const canvasMode = previewMode && new URLSearchParams(window.location.search).get("cmsCanvas") === "1";
   const mode = new URLSearchParams(window.location.search).get("cmsViewport") || (window.matchMedia("(max-width: 680px)").matches ? "mobile" : "desktop");
@@ -154,7 +154,7 @@ export default function CmsCanvasBridge() {
     // with its real uploaded image. Avoid flashing the large missing-image
     // graphic during that short hydration window; show placeholders only once
     // the initial CMS load confirms the image is actually absent or broken.
-    if (isLoading) return undefined;
+    if (!hasResolvedInitialFetch) return undefined;
     const replaceWithPlaceholder = (image) => {
       if (!image?.matches?.("img")) return;
       const picture = image.closest("picture");
@@ -173,7 +173,7 @@ export default function CmsCanvasBridge() {
 
       if (isDemo || !hasSource || (image.complete && image.naturalWidth === 0)) {
         image.dataset.siteImagePlaceholder = "true";
-        image.alt = "Image placeholder";
+        image.alt = "Add image";
         sources.forEach((source) => source.removeAttribute("srcset"));
         image.setAttribute("src", IMAGE_PLACEHOLDER_SOURCE);
       }
@@ -199,7 +199,7 @@ export default function CmsCanvasBridge() {
       observer.disconnect();
       document.removeEventListener("error", onImageError, true);
     };
-  }, [isLoading]);
+  }, [hasResolvedInitialFetch]);
 
   useEffect(() => {
     const pageRoute = normalizeRoute(location.pathname);
