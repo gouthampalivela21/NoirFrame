@@ -630,8 +630,10 @@ export function StudioAdminProvider({ children }) {
         name: `${inquiry.clientName} — ${inquiry.category} Commission`,
         client: inquiry.clientName,
         category: inquiry.category,
-        quote: inquiry.budget || 75000,
-        advance: Math.round((inquiry.budget || 75000) * 0.5),
+        // An inquiry budget is only an estimate, not an agreed quote or payment.
+        // Leave both financial values unset until the studio confirms them.
+        quote: 0,
+        advance: 0,
         location: inquiry.location,
         notes: inquiry.message,
       });
