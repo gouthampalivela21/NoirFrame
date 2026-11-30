@@ -501,7 +501,7 @@ export default function BookingPage() {
             {pages?.booking?.confirmationIntro && <p className="booking-confirm-message">{pages.booking.confirmationIntro}</p>}
             <p className="booking-confirm-message">
               Thank you, <strong>{formData.contact.name || "Client"}</strong>. Your commission brief for{" "}
-              <strong>{categoryConfig.label}</strong> has been delivered to Maya Rao and the Phantom Labs team.
+              <strong>{categoryConfig.label}</strong> has been delivered to the Phantom Labs team.
             </p>
 
             <div className="booking-confirm-timeline">
@@ -884,7 +884,7 @@ export default function BookingPage() {
                     <div className="booking-disclaimer-callout">
                       <span style={{ fontSize: 16 }}>ℹ</span>
                       <span>
-                        <strong>Scheduling Policy:</strong> Dates are recorded as preferences rather than guaranteed availability. Maya Rao and the studio team coordinate every calendar individually around natural light, seasons, and production demands.
+                        <strong>Scheduling Policy:</strong> Dates are recorded as preferences rather than guaranteed availability. The Phantom Labs team coordinates every calendar individually around natural light, seasons, and production demands.
                       </span>
                     </div>
                   </motion.div>
