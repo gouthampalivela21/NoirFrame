@@ -9,7 +9,6 @@ import { useLiveCms } from "../context/LiveCmsContext.jsx";
 const NAV_LINKS = [
   { label: "Home", to: "/", match: ["/"] },
   { label: "Stories", to: "/stories", match: ["/stories"] },
-  { label: "Journeys", to: "/journeys", match: ["/journeys"] },
   { label: "The Studio", to: "/studio", match: ["/studio"] },
   { label: "Contact", to: "/contact", match: ["/contact"] },
 ];
@@ -134,9 +133,9 @@ export default function Navbar() {
   const navLinks = Array.isArray(navigation) && navigation.length ? navigation : NAV_LINKS;
   const visibleNavLinks = navLinks.filter((link) => {
     const destination = String(link.to || "");
+    if (/^\/(journeys|services)(?:[/?#]|$)/i.test(destination)) return false;
     const pageId = destination === "/" ? "hero"
       : destination.startsWith("/experiences") ? "websiteExperience"
-        : destination.startsWith("/journeys") ? "journeys"
           : destination.startsWith("/stories") ? "stories"
             : destination.startsWith("/studio") ? "studio"
               : destination.startsWith("/book") || destination.startsWith("/contact") ? "booking"
