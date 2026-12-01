@@ -106,7 +106,7 @@ export default function BookingPage() {
       window.__lenis.scrollTo(0, { immediate: true });
     }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [categoryConfig, pages?.booking?.seoTitle]);
+  }, [currentCategory, categoryConfig.label, pages?.booking?.seoTitle]);
 
   // Field change helpers
   const handleBriefChange = (questionId, value) => {
