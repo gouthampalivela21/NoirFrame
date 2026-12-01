@@ -131,7 +131,7 @@ function AppShell() {
         className={cms.promotionBar?.published === true ? "site-main--with-promotion" : ""}
         style={{
           minHeight: isAdmin ? "100vh" : isExperience || isEditorial ? "100vh" : undefined,
-          backgroundColor: isAdmin || isClientPortal ? "#f7f3ed" : isExperience ? "#050505" : isEditorial ? "#f7ede0" : undefined,
+          backgroundColor: isAdmin || isClientPortal || isBooking ? "#f6f3ed" : isExperience ? "#050505" : isEditorial ? "#f7ede0" : undefined,
         }}
       >
         {isUnpublishedPage ? (

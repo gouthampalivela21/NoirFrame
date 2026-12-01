@@ -140,10 +140,7 @@ export default function Navbar() {
     return !pageId || cms.pagePublication?.[pageId] !== false;
   });
   const isHome = location.pathname === "/";
-  const isExperienceDark =
-    location.pathname.startsWith("/experiences") ||
-    location.pathname.startsWith("/book") ||
-    location.pathname.startsWith("/contact");
+  const isExperienceDark = location.pathname.startsWith("/experiences");
   const isCategoryPage = location.pathname.startsWith("/stories/");
   const isEditorial = location.pathname.startsWith("/explore") || location.pathname.startsWith("/stories/portraits");
 

@@ -7,7 +7,6 @@ import { prefersReducedMotion } from "../utils/helpers.js";
 import { setPageMetadata } from "../utils/pageMetadata.js";
 import {
   CATEGORIES_CONFIG,
-  BOOKING_STEPS,
   INITIAL_FORM_STATE,
 } from "../data/bookingQuestions.js";
 import "../styles/bookingBrief.css";
@@ -38,7 +37,7 @@ export default function BookingPage() {
   }, [pathCategory, searchParams, categoryConfigs]);
 
   const [currentCategory, setCurrentCategory] = useState(detectedCategory);
-  const [currentStep, setCurrentStep] = useState(1); // 1 to 5
+  const [currentStep, setCurrentStep] = useState(1); // 1: brief, 2: session details
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [errors, setErrors] = useState({});
@@ -66,6 +65,7 @@ export default function BookingPage() {
         return {
           ...INITIAL_FORM_STATE,
           ...parsed,
+          budget: parsed.budget ?? INITIAL_FORM_STATE.budget,
           category: currentCategory,
         };
       }
@@ -89,14 +89,6 @@ export default function BookingPage() {
 
   // Update document title
   const categoryConfig = categoryConfigs[currentCategory] || categoryConfigs.portraits;
-  const cmsSteps = BOOKING_STEPS.map((step, index) => (
-    pages?.booking?.steps?.[index] || {
-      ...step,
-      eyebrow: `Step 0${step.id} / ${step.label}`,
-      title: step.label,
-      description: "",
-    }
-  ));
   useEffect(() => {
     setPageMetadata(
       `${pages?.booking?.seoTitle || "Book a Session"}: ${categoryConfig.label} — Phantom Labs`,
@@ -256,18 +248,14 @@ export default function BookingPage() {
   const validateStep = (stepNumber) => {
     const errs = {};
     if (stepNumber === 1) {
-      categoryConfig.questions.forEach((q) => {
-        if (q.required) {
-          const val = formData.brief[q.id];
-          if (!val || (typeof val === "string" && !val.trim()) || (Array.isArray(val) && val.length === 0)) {
-            errs[q.id] = "This field is required to understand your project scope.";
-          }
-        }
-      });
-    } else if (stepNumber === 4) {
+      if (!formData.brief?.occasionType?.trim()) errs.occasionType = "Please tell us what the session is for.";
+      if (!formData.mediaType) errs.mediaType = "Please choose photos, videos, or both.";
+      if (!formData.schedule.location.trim()) errs.location = "Please add a location or let us know if you are open to suggestions.";
+      if (!formData.schedule.specificDate) errs.specificDate = "Please choose a preferred date.";
       if (!formData.contact.name.trim()) {
-        errs.name = "Please provide your name or organization.";
+        errs.name = "Please enter your name.";
       }
+      if (!formData.contact.phone.trim()) errs.phone = "Please enter your mobile number.";
       if (!formData.contact.email.trim()) {
         errs.email = "Please provide a valid email address.";
       } else if (!/\S+@\S+\.\S+/.test(formData.contact.email)) {
@@ -283,7 +271,7 @@ export default function BookingPage() {
       window.scrollTo({ top: 120, behavior: "smooth" });
       return;
     }
-    if (currentStep < 5) {
+    if (currentStep < 2) {
       setCurrentStep((prev) => prev + 1);
       window.scrollTo({ top: 100, behavior: "smooth" });
     }
@@ -305,28 +293,24 @@ export default function BookingPage() {
 
   // Final Brief Submission
   const handleSubmitBrief = async () => {
-    if (!validateStep(4)) {
-      setCurrentStep(4);
+    if (!validateStep(1)) {
+      setCurrentStep(1);
       return;
     }
     setIsSubmitting(true);
 
     try {
       // Build a comprehensive, formatted creative brief summary
-      const briefLines = Object.entries(formData.brief)
-        .map(([key, val]) => {
-          const qObj = categoryConfig.questions.find((q) => q.id === key);
-          const label = qObj ? qObj.label : key;
-          const valueStr = Array.isArray(val) ? val.join(", ") : String(val);
-          return `${label}: ${valueStr}`;
-        })
-        .join("\n");
+      const mediaLine = `Media requested: ${formData.mediaType || "Photos"}`;
+      const briefLines = mediaLine;
 
       const scheduleLine =
-        formData.schedule.dateType === "specific" && formData.schedule.specificDate
+        formData.schedule.specificDate
           ? `Preferred Date: ${formData.schedule.specificDate}`
           : `Target Window: ${formData.schedule.flexibleTimeframe}`;
 
+      const occasionLine = `Occasion / Session: ${formData.brief?.occasionType || categoryConfig.label}`;
+      const budgetLine = `Budget Guide: ₹${Number(formData.budget || 5000).toLocaleString("en-IN")} (not a confirmed quote)`;
       const locationLine = `Location: ${formData.schedule.location || "To be discussed"}`;
       const contactChannel = `Preferred Contact: ${formData.contact.preferredChannel}`;
       const linksCount = (formData.references?.links || []).filter(Boolean).length;
@@ -337,8 +321,10 @@ export default function BookingPage() {
         `=== ${categoryConfig.kicker} ===`,
         `Client: ${formData.contact.name} (${formData.contact.email})`,
         contactChannel,
+        occasionLine,
         scheduleLine,
         locationLine,
+        budgetLine,
         refSummary,
         "\n--- Creative Brief Details ---",
         briefLines,
@@ -389,6 +375,7 @@ export default function BookingPage() {
         category: categoryConfig.label,
         kicker: categoryConfig.kicker,
         subCategory:
+          formData.brief.occasionType ||
           formData.brief.purpose ||
           formData.brief.occasion ||
           formData.brief.eventType ||
@@ -402,18 +389,20 @@ export default function BookingPage() {
         phone: formData.contact.phone,
         location: formData.schedule.location || "Studio Consultation",
         preferredDate:
-          formData.schedule.dateType === "specific"
-            ? formData.schedule.specificDate
-            : formData.schedule.flexibleTimeframe,
+          formData.schedule.specificDate || formData.schedule.flexibleTimeframe,
         schedule: { ...formData.schedule },
-        brief: { ...formData.brief },
+        brief: {
+          occasionType: formData.brief?.occasionType || categoryConfig.label,
+          mediaType: formData.mediaType || "Photos",
+        },
         references: {
           links: (formData.references?.links || []).filter(Boolean),
           files: uploadedFilesMeta,
           notes: formData.references?.notes || "",
         },
         clientMessage: fullMessage,
-        budget: "Bespoke Creative Brief",
+        budget: `₹${Number(formData.budget || 5000).toLocaleString("en-IN")}`,
+        budgetAmount: Number(formData.budget || 5000),
         status: "New",
         source: `Website Commission — ${categoryConfig.label}`,
       };
@@ -484,9 +473,7 @@ export default function BookingPage() {
     >
       <div className="booking-container">
         
-        {/* ================================================================
-            CONFIRMATION SCREEN (STEP 6)
-            ================================================================ */}
+        {/* Inquiry confirmation */}
         {isSubmitted ? (
           <motion.div
             className="booking-form-card booking-confirmation-wrap"
@@ -497,40 +484,38 @@ export default function BookingPage() {
             <div className="booking-confirm-icon" aria-hidden="true">
               ✓
             </div>
-            <h1 className="booking-confirm-title">{pages?.booking?.confirmationTitle || "Project Brief Received."}</h1>
-            {pages?.booking?.confirmationIntro && <p className="booking-confirm-message">{pages.booking.confirmationIntro}</p>}
+            <span className="booking-confirm-eyebrow">Inquiry received</span>
+            <h1 className="booking-confirm-title">Thank you, <em>{formData.contact.name || "Client"}</em>.</h1>
             <p className="booking-confirm-message">
-              Thank you, <strong>{formData.contact.name || "Client"}</strong>. Your commission brief for{" "}
-              <strong>{categoryConfig.label}</strong> has been delivered to the Phantom Labs team.
+              Your session brief is with the Phantom Labs team. We’ll be in touch within 24–48 hours.
             </p>
 
             <div className="booking-confirm-timeline">
-              {(pages?.booking?.confirmationTimeline || []).map((item, index) => (
-                <div className="booking-timeline-card" key={`${item.title}-${index}`}>
+              {[
+                { step: "01", title: "Studio review", desc: "We review your brief and creative direction." },
+                { step: "02", title: "Personal follow-up", desc: `We’ll reach you by ${formData.contact.preferredChannel || "your preferred channel"} to confirm details and explore ideas.` },
+                { step: "03", title: "Proposal", desc: "A tailored proposal with recommendations and next steps." },
+              ].map((item) => (
+                <div className="booking-timeline-card" key={item.step}>
                   <span className="booking-timeline-step-num">{item.step}</span>
                   <h3 className="booking-timeline-title">{item.title}</h3>
-                  <p className="booking-timeline-desc">{String(item.desc || "").replace("{channel}", formData.contact.preferredChannel || "your preferred channel")}</p>
+                  <p className="booking-timeline-desc">{item.desc}</p>
                 </div>
               ))}
             </div>
 
+            <section className="booking-confirm-summary" aria-label="Request summary">
+              <h2>Request summary</h2>
+              <div className="booking-confirm-summary-grid">
+                <div><span>Session / media</span><strong>{formData.mediaType} · {formData.brief?.occasionType || categoryConfig.label}</strong></div>
+                <div><span>Preferred date</span><strong>{formData.schedule.specificDate || formData.schedule.flexibleTimeframe || "To be confirmed"}</strong></div>
+                <div><span>Budget guide</span><strong>₹{Number(formData.budget || 5000).toLocaleString("en-IN")}</strong></div>
+              </div>
+            </section>
+
             <div className="booking-confirm-actions">
-              <Link
-                to={`/explore/${currentCategory}`}
-                className="booking-btn-next"
-              >
-                <span>Explore {categoryConfig.label} Journal →</span>
-              </Link>
-              <Link to="/" className="booking-btn-back">
-                <span>Return to Homepage</span>
-              </Link>
-              <button
-                type="button"
-                className="booking-btn-back"
-                onClick={() => window.print()}
-              >
-                <span>Print Copy of Brief</span>
-              </button>
+              <Link to="/stories" className="booking-btn-next">Return to collections</Link>
+              <Link to="/" className="booking-confirm-home-link">Back to home</Link>
             </div>
           </motion.div>
         ) : (
@@ -589,18 +574,21 @@ export default function BookingPage() {
             </header>
 
             {/* ================================================================
-                5-STEP PROGRESS INDICATOR
+                INQUIRY AND CHECKOUT PROGRESS INDICATOR
                 ================================================================ */}
             <nav className="booking-progress-wrapper" aria-label="Commission brief progress">
               <div className="booking-progress-bar-track">
                 <div
                   className="booking-progress-bar-fill"
-                  style={{ width: `${((currentStep - 1) / (cmsSteps.length - 1)) * 100}%` }}
+                  style={{ width: `${(currentStep - 1) * 100}%` }}
                 />
               </div>
 
               <ol className="booking-steps-list">
-                {cmsSteps.map((step) => {
+                {[
+                  { id: 1, label: "Your Brief" },
+                  { id: 2, label: "Checkout" },
+                ].map((step) => {
                   const isActive = currentStep === step.id;
                   const isCompleted = currentStep > step.id;
                   return (
@@ -627,749 +615,81 @@ export default function BookingPage() {
                 MAIN MULTI-STEP FORM CARD
                 ================================================================ */}
             <main className="booking-form-card">
-              <AnimatePresence mode="wait">
-                
-                {/* ------------------------------------------------------------
-                    STEP 1: PROJECT BRIEF (CATEGORY-SPECIFIC QUESTIONS)
-                    ------------------------------------------------------------ */}
-                {currentStep === 1 && (
-                  <motion.div
-                    key={`step-1-${currentCategory}`}
-                    initial={isReduced ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={isReduced ? false : { opacity: 0, y: -14 }}
-                    transition={{ duration: 0.45, ease: APPLE_EASE }}
-                  >
+              <div>
+                {currentStep === 1 ? (
+                  <motion.div key="brief-details" initial={isReduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: APPLE_EASE }}>
                     <div className="booking-section-title-wrap">
-                      <span className="booking-step-eyebrow">{cmsSteps[0]?.eyebrow}</span>
-                      <h2 className="booking-step-title">{cmsSteps[0]?.title}</h2>
-                      <p className="booking-step-sub">
-                        {cmsSteps[0]?.description} <strong>{categoryConfig.label}</strong> commission.
-                      </p>
+                      <span className="booking-step-eyebrow">YOUR SESSION</span>
+                      <h2 className="booking-step-title">Tell us what you have in mind.</h2>
+                      <p className="booking-step-sub">A few details help us prepare a thoughtful proposal for your {categoryConfig.label.toLowerCase()} session.</p>
                     </div>
-
-                    <div className="booking-fields-stack">
-                      {categoryConfig.questions.map((q) => {
-                        const val = formData.brief[q.id];
-                        const err = errors[q.id];
-
-                        return (
-                          <div key={q.id} className="booking-field-group">
-                            <div className="booking-label-row">
-                              <label htmlFor={q.id} className="booking-field-label">
-                                {q.label} {q.required && <span style={{ color: "var(--booking-gold)" }}>*</span>}
-                              </label>
-                              {!q.required && (
-                                <span className="booking-optional-tag">Optional</span>
-                              )}
-                            </div>
-
-                            {q.hint && (
-                              <p className="booking-field-hint">{q.hint}</p>
-                            )}
-
-                            {/* Render based on field type */}
-                            {q.type === "chips-text" && (
-                              <div>
-                                {q.chips && (
-                                  <div className="booking-chips-grid">
-                                    {q.chips.map((chip) => {
-                                      const isSelected = val === chip || (typeof val === "string" && val.includes(chip));
-                                      return (
-                                        <button
-                                          key={chip}
-                                          type="button"
-                                          className={`booking-chip-btn ${isSelected ? "is-selected" : ""}`}
-                                          onClick={() => handleBriefChange(q.id, chip)}
-                                        >
-                                          {isSelected && <span className="booking-chip-icon">✓</span>}
-                                          {chip}
-                                        </button>
-                                      );
-                                    })}
-                                  </div>
-                                )}
-                                <input
-                                  id={q.id}
-                                  type="text"
-                                  className="booking-input"
-                                  placeholder={q.placeholder || "Enter details..."}
-                                  value={typeof val === "string" ? val : ""}
-                                  onChange={(e) => handleBriefChange(q.id, e.target.value)}
-                                />
-                              </div>
-                            )}
-
-                            {q.type === "text" && (
-                              <input
-                                id={q.id}
-                                type="text"
-                                className="booking-input"
-                                placeholder={q.placeholder || "Enter details..."}
-                                value={val || ""}
-                                onChange={(e) => handleBriefChange(q.id, e.target.value)}
-                              />
-                            )}
-
-                            {q.type === "textarea" && (
-                              <textarea
-                                id={q.id}
-                                className="booking-textarea"
-                                placeholder={q.placeholder || "Enter details..."}
-                                value={val || ""}
-                                onChange={(e) => handleBriefChange(q.id, e.target.value)}
-                              />
-                            )}
-
-                            {q.type === "chips-select" && (
-                              <div className="booking-chips-grid">
-                                {q.chips.map((chip) => {
-                                  const isSelected = val === chip;
-                                  return (
-                                    <button
-                                      key={chip}
-                                      type="button"
-                                      className={`booking-chip-btn ${isSelected ? "is-selected" : ""}`}
-                                      onClick={() => handleBriefChange(q.id, chip)}
-                                    >
-                                      {isSelected && <span className="booking-chip-icon">✓</span>}
-                                      {chip}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {q.type === "multi-chips" && (
-                              <div className="booking-chips-grid">
-                                {q.chips.map((chip) => {
-                                  const isSelected = Array.isArray(val) && val.includes(chip);
-                                  return (
-                                    <button
-                                      key={chip}
-                                      type="button"
-                                      className={`booking-chip-btn ${isSelected ? "is-selected" : ""}`}
-                                      onClick={() => handleChipToggle(q.id, chip, true)}
-                                    >
-                                      {isSelected && <span className="booking-chip-icon">✓</span>}
-                                      {chip}
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                            )}
-
-                            {err && (
-                              <p style={{ color: "var(--booking-error)", fontSize: 12, marginTop: 6 }}>
-                                {err}
-                              </p>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* ------------------------------------------------------------
-                    STEP 2: SCHEDULE & LOGISTICS
-                    ------------------------------------------------------------ */}
-                {currentStep === 2 && (
-                  <motion.div
-                    key="step-2"
-                    initial={isReduced ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={isReduced ? false : { opacity: 0, y: -14 }}
-                    transition={{ duration: 0.45, ease: APPLE_EASE }}
-                  >
-                    <div className="booking-section-title-wrap">
-                      <span className="booking-step-eyebrow">{cmsSteps[1]?.eyebrow}</span>
-                      <h2 className="booking-step-title">{cmsSteps[1]?.title}</h2>
-                      <p className="booking-step-sub">
-                        {cmsSteps[1]?.description}
-                      </p>
-                    </div>
-
                     <div className="booking-field-group">
-                      <label className="booking-field-label">Date Preference Format</label>
-                      <div className="booking-date-type-tabs">
-                        <button
-                          type="button"
-                          className={`booking-tab-btn ${formData.schedule.dateType === "flexible" ? "is-active" : ""}`}
-                          onClick={() => handleScheduleChange("dateType", "flexible")}
-                        >
-                          Flexible Timeframe / Season
-                        </button>
-                        <button
-                          type="button"
-                          className={`booking-tab-btn ${formData.schedule.dateType === "specific" ? "is-active" : ""}`}
-                          onClick={() => handleScheduleChange("dateType", "specific")}
-                        >
-                          Specific Target Date
-                        </button>
-                      </div>
-
-                      {formData.schedule.dateType === "specific" ? (
-                        <div>
-                          <input
-                            type="date"
-                            className="booking-input"
-                            value={formData.schedule.specificDate}
-                            onChange={(e) => handleScheduleChange("specificDate", e.target.value)}
-                          />
-                        </div>
-                      ) : (
-                        <div className="booking-chips-grid">
-                          {[
-                            "Next 2–4 Weeks",
-                            "Next 1–2 Months",
-                            "Next 3–6 Months",
-                            "Late Autumn / Winter",
-                            "Spring / Summer 2027",
-                            "Flexible / Date Open",
-                          ].map((opt) => (
-                            <button
-                              key={opt}
-                              type="button"
-                              className={`booking-chip-btn ${formData.schedule.flexibleTimeframe === opt ? "is-selected" : ""}`}
-                              onClick={() => handleScheduleChange("flexibleTimeframe", opt)}
-                            >
-                              {formData.schedule.flexibleTimeframe === opt && <span className="booking-chip-icon">✓</span>}
-                              {opt}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      <label htmlFor="occasionType" className="booking-field-label">Occasion or session type <span style={{ color: "var(--booking-gold)" }}>*</span></label>
+                      <input id="occasionType" className="booking-input" type="text" placeholder="Portrait session, engagement, birthday…" value={formData.brief?.occasionType || ""} onChange={(e) => handleBriefChange("occasionType", e.target.value)} />
+                      {errors.occasionType && <p className="booking-validation-error">{errors.occasionType}</p>}
                     </div>
-
                     <div className="booking-field-group">
-                      <div className="booking-label-row">
-                        <label htmlFor="location" className="booking-field-label">
-                          Target Location / Venue
-                        </label>
-                        <span className="booking-optional-tag">Optional</span>
-                      </div>
-                      <p className="booking-field-hint">
-                        City, specific venue, studio, or "Undecided / Open to studio recommendations".
-                      </p>
-                      <input
-                        id="location"
-                        type="text"
-                        className="booking-input"
-                        placeholder="e.g., Eastern Docklands Studio, Mumbai / South Coast Beach / Private Residence"
-                        value={formData.schedule.location}
-                        onChange={(e) => handleScheduleChange("location", e.target.value)}
-                      />
-                    </div>
-
-                    <div className="booking-field-group">
-                      <div className="booking-label-row">
-                        <label htmlFor="locationNotes" className="booking-field-label">
-                          Production & Logistics Considerations
-                        </label>
-                        <span className="booking-optional-tag">Optional</span>
-                      </div>
-                      <p className="booking-field-hint">
-                        Will travel outside Mumbai/studio be required? Any special venue permits, lighting constraints, or accessibility requirements?
-                      </p>
-                      <textarea
-                        id="locationNotes"
-                        className="booking-textarea"
-                        placeholder="Detail any travel requirements, multi-location logistics, or special access..."
-                        value={formData.schedule.locationNotes}
-                        onChange={(e) => handleScheduleChange("locationNotes", e.target.value)}
-                      />
-                    </div>
-
-                    <div className="booking-disclaimer-callout">
-                      <span style={{ fontSize: 16 }}>ℹ</span>
-                      <span>
-                        <strong>Scheduling Policy:</strong> Dates are recorded as preferences rather than guaranteed availability. The Phantom Labs team coordinates every calendar individually around natural light, seasons, and production demands.
-                      </span>
-                    </div>
-                  </motion.div>
-                )}
-
-                {/* ------------------------------------------------------------
-                    STEP 3: REFERENCES & INSPIRATION (OPTIONAL)
-                    ------------------------------------------------------------ */}
-                {currentStep === 3 && (
-                  <motion.div
-                    key="step-3"
-                    initial={isReduced ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={isReduced ? false : { opacity: 0, y: -14 }}
-                    transition={{ duration: 0.45, ease: APPLE_EASE }}
-                  >
-                    <div className="booking-section-title-wrap">
-                      <span className="booking-step-eyebrow">{cmsSteps[2]?.eyebrow}</span>
-                      <h2 className="booking-step-title">{cmsSteps[2]?.title}</h2>
-                      <p className="booking-step-sub">
-                        {cmsSteps[2]?.description}
-                      </p>
-                    </div>
-
-                    {/* Reference Links */}
-                    <div className="booking-field-group">
-                      <div className="booking-label-row">
-                        <label className="booking-field-label">Inspiration Links & Moodboards</label>
-                        <span className="booking-optional-tag">Optional</span>
-                      </div>
-                      <p className="booking-field-hint">
-                        Paste links to Pinterest, Are.na, Figma, Dropbox, Google Drive, or reference websites.
-                      </p>
-                      
-                      <div className="booking-links-list">
-                        {(formData.references?.links || [""]).map((link, idx) => (
-                          <div key={idx} className="booking-link-row">
-                            <input
-                              type="url"
-                              className="booking-input"
-                              placeholder="https://pinterest.com/... or https://are.na/..."
-                              value={link}
-                              onChange={(e) => handleLinkChange(idx, e.target.value)}
-                            />
-                            {(formData.references?.links || []).length > 1 && (
-                              <button
-                                type="button"
-                                className="booking-file-remove-btn"
-                                onClick={() => removeLinkRow(idx)}
-                                title="Remove link"
-                              >
-                                ✕
-                              </button>
-                            )}
-                          </div>
+                      <label className="booking-field-label">What do you need? <span style={{ color: "var(--booking-gold)" }}>*</span></label>
+                      <div className="booking-media-options" role="group" aria-label="Choose photos, videos, or both">
+                        {["Photos", "Videos", "Photos & Videos"].map((option) => (
+                          <button key={option} type="button" className={`booking-chip-btn ${formData.mediaType === option ? "is-selected" : ""}`} aria-pressed={formData.mediaType === option} onClick={() => { setFormData((prev) => ({ ...prev, mediaType: option })); setErrors((prev) => ({ ...prev, mediaType: null })); }}>{option}</button>
                         ))}
                       </div>
-
-                      <button
-                        type="button"
-                        className="booking-add-link-btn"
-                        onClick={addLinkRow}
-                      >
-                        + Add Another Reference Link
-                      </button>
+                      {errors.mediaType && <p className="booking-validation-error">{errors.mediaType}</p>}
                     </div>
-
-                    {/* File Upload Zone */}
                     <div className="booking-field-group">
-                      <div className="booking-label-row">
-                        <label className="booking-field-label">Upload Files or Moodboard PDFs</label>
-                        <span className="booking-optional-tag">Optional</span>
-                      </div>
-                      
-                      <div
-                        className={`booking-upload-zone ${isDragging ? "is-dragging" : ""}`}
-                        onDragOver={(e) => {
-                          e.preventDefault();
-                          setIsDragging(true);
-                        }}
-                        onDragLeave={() => setIsDragging(false)}
-                        onDrop={(e) => {
-                          e.preventDefault();
-                          setIsDragging(false);
-                          handleFileSelect(e);
-                        }}
-                        onClick={() => fileInputRef.current?.click()}
-                      >
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          multiple
-                          accept="image/*,.pdf"
-                          className="booking-file-input"
-                          onChange={handleFileSelect}
-                        />
-                        <span className="booking-upload-icon">✦</span>
-                        <div className="booking-upload-title">
-                          Click to upload or drag & drop files here
-                        </div>
-                        <div className="booking-upload-sub">
-                          Supports PNG, JPG, WEBP, or PDF moodboards
-                        </div>
-                      </div>
-
-                      {/* Uploaded File Previews */}
-                      {(formData.references?.files || []).length > 0 && (
-                        <div className="booking-files-preview-grid">
-                          {formData.references.files.map((file, idx) => (
-                            <div key={idx} className="booking-file-card">
-                              {file.previewUrl ? (
-                                <img
-                                  src={file.previewUrl}
-                                  alt={file.name}
-                                  style={{ width: 36, height: 36, objectFit: "cover", borderRadius: 4 }}
-                                />
-                              ) : (
-                                <span style={{ fontSize: 20 }}>📄</span>
-                              )}
-                              <div className="booking-file-meta">
-                                <span className="booking-file-name" title={file.name}>
-                                  {file.name}
-                                </span>
-                                <span className="booking-file-size">{file.size}</span>
-                              </div>
-                              <button
-                                type="button"
-                                className="booking-file-remove-btn"
-                                onClick={() => removeFile(idx)}
-                                title="Remove file"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      <label htmlFor="sessionLocation" className="booking-field-label">Location <span style={{ color: "var(--booking-gold)" }}>*</span></label>
+                      <input id="sessionLocation" className="booking-input" type="text" placeholder="City, venue, or ‘open to suggestions’" value={formData.schedule.location} onChange={(e) => handleScheduleChange("location", e.target.value)} />
+                      {errors.location && <p className="booking-validation-error">{errors.location}</p>}
                     </div>
-
-                    {/* Notes on references */}
                     <div className="booking-field-group">
-                      <div className="booking-label-row">
-                        <label htmlFor="refNotes" className="booking-field-label">
-                          Notes on What Resonates
-                        </label>
-                        <span className="booking-optional-tag">Optional</span>
-                      </div>
-                      <p className="booking-field-hint">
-                        What specifically draws you to these references? (e.g., the soft directional light, candid posture, film grain, framing)
-                      </p>
-                      <textarea
-                        id="refNotes"
-                        className="booking-textarea"
-                        placeholder="Share any thoughts on what makes these references compelling for your project..."
-                        value={formData.references?.notes || ""}
-                        onChange={(e) =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            references: { ...prev.references, notes: e.target.value },
-                          }))
-                        }
-                      />
+                      <label htmlFor="sessionDate" className="booking-field-label">Preferred date <span style={{ color: "var(--booking-gold)" }}>*</span></label>
+                      <input id="sessionDate" className="booking-input" type="date" value={formData.schedule.specificDate || ""} onChange={(e) => { handleScheduleChange("dateType", "specific"); handleScheduleChange("specificDate", e.target.value); }} />
+                      {errors.specificDate && <p className="booking-validation-error">{errors.specificDate}</p>}
                     </div>
-                  </motion.div>
-                )}
-
-                {/* ------------------------------------------------------------
-                    STEP 4: CONTACT DETAILS
-                    ------------------------------------------------------------ */}
-                {currentStep === 4 && (
-                  <motion.div
-                    key="step-4"
-                    initial={isReduced ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={isReduced ? false : { opacity: 0, y: -14 }}
-                    transition={{ duration: 0.45, ease: APPLE_EASE }}
-                  >
-                    <div className="booking-section-title-wrap">
-                      <span className="booking-step-eyebrow">{cmsSteps[3]?.eyebrow}</span>
-                      <h2 className="booking-step-title">{cmsSteps[3]?.title}</h2>
-                      <p className="booking-step-sub">
-                        {cmsSteps[3]?.description}
-                      </p>
+                    <div className="booking-field-group">
+                      <div className="booking-label-row"><label htmlFor="referenceVideo" className="booking-field-label">Reference video link</label><span className="booking-optional-tag">Optional</span></div>
+                      <input id="referenceVideo" className="booking-input" type="url" placeholder="Paste a YouTube, Drive, or other reference link" value={formData.references?.links?.[0] || ""} onChange={(e) => handleLinkChange(0, e.target.value)} />
                     </div>
-
+                    <div className="booking-section-title-wrap booking-contact-heading">
+                      <span className="booking-step-eyebrow">YOUR CONTACT DETAILS</span>
+                      <h2 className="booking-step-title">How can we reach you?</h2>
+                    </div>
                     <div className="booking-contact-grid">
-                      <div className="booking-field-group">
-                        <label htmlFor="contactName" className="booking-field-label">
-                          Full Name / Lead Contact <span style={{ color: "var(--booking-gold)" }}>*</span>
-                        </label>
-                        <input
-                          id="contactName"
-                          type="text"
-                          className="booking-input"
-                          placeholder="Your name"
-                          value={formData.contact.name}
-                          onChange={(e) => handleContactChange("name", e.target.value)}
-                        />
-                        {errors.name && (
-                          <p style={{ color: "var(--booking-error)", fontSize: 12, marginTop: 4 }}>
-                            {errors.name}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="booking-field-group">
-                        <div className="booking-label-row">
-                          <label htmlFor="contactOrg" className="booking-field-label">
-                            Brand / Organization / Agency
-                          </label>
-                          <span className="booking-optional-tag">Optional</span>
-                        </div>
-                        <input
-                          id="contactOrg"
-                          type="text"
-                          className="booking-input"
-                          placeholder="Company, publication, or studio name"
-                          value={formData.contact.organization}
-                          onChange={(e) => handleContactChange("organization", e.target.value)}
-                        />
-                      </div>
+                      <div className="booking-field-group"><label htmlFor="contactName" className="booking-field-label">Name <span style={{ color: "var(--booking-gold)" }}>*</span></label><input id="contactName" className="booking-input" type="text" placeholder="Your name" value={formData.contact.name} onChange={(e) => handleContactChange("name", e.target.value)} />{errors.name && <p className="booking-validation-error">{errors.name}</p>}</div>
+                      <div className="booking-field-group"><label htmlFor="contactPhone" className="booking-field-label">Mobile number <span style={{ color: "var(--booking-gold)" }}>*</span></label><input id="contactPhone" className="booking-input" type="tel" placeholder="+91 98765 43210" value={formData.contact.phone} onChange={(e) => handleContactChange("phone", e.target.value)} />{errors.phone && <p className="booking-validation-error">{errors.phone}</p>}</div>
                     </div>
-
                     <div className="booking-contact-grid">
-                      <div className="booking-field-group">
-                        <label htmlFor="contactEmail" className="booking-field-label">
-                          Email Address <span style={{ color: "var(--booking-gold)" }}>*</span>
-                        </label>
-                        <input
-                          id="contactEmail"
-                          type="email"
-                          className="booking-input"
-                          placeholder="your.email@domain.com"
-                          value={formData.contact.email}
-                          onChange={(e) => handleContactChange("email", e.target.value)}
-                        />
-                        {errors.email && (
-                          <p style={{ color: "var(--booking-error)", fontSize: 12, marginTop: 4 }}>
-                            {errors.email}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="booking-field-group">
-                        <div className="booking-label-row">
-                          <label htmlFor="contactPhone" className="booking-field-label">
-                            Phone / WhatsApp
-                          </label>
-                          <span className="booking-optional-tag">Optional</span>
-                        </div>
-                        <input
-                          id="contactPhone"
-                          type="tel"
-                          className="booking-input"
-                          placeholder="+91 98765 43210"
-                          value={formData.contact.phone}
-                          onChange={(e) => handleContactChange("phone", e.target.value)}
-                        />
-                      </div>
+                      <div className="booking-field-group"><label htmlFor="contactEmail" className="booking-field-label">Email <span style={{ color: "var(--booking-gold)" }}>*</span></label><input id="contactEmail" className="booking-input" type="email" placeholder="you@example.com" value={formData.contact.email} onChange={(e) => handleContactChange("email", e.target.value)} />{errors.email && <p className="booking-validation-error">{errors.email}</p>}</div>
+                      <div className="booking-field-group"><label className="booking-field-label">How should we reach you?</label><div className="booking-channel-options">{["WhatsApp", "Phone Call", "Email"].map((channel) => <button key={channel} type="button" className={`booking-channel-btn ${formData.contact.preferredChannel === channel ? "is-active" : ""}`} onClick={() => handleContactChange("preferredChannel", channel)}>{channel}</button>)}</div></div>
                     </div>
-
-                    <div className="booking-field-group">
-                      <label className="booking-field-label">Preferred Communication Channel</label>
-                      <div className="booking-channel-options">
-                        {["Email", "WhatsApp", "Phone Call"].map((channel) => (
-                          <button
-                            key={channel}
-                            type="button"
-                            className={`booking-channel-btn ${formData.contact.preferredChannel === channel ? "is-active" : ""}`}
-                            onClick={() => handleContactChange("preferredChannel", channel)}
-                          >
-                            {channel}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="booking-field-group">
-                      <div className="booking-label-row">
-                        <label htmlFor="addNotes" className="booking-field-label">
-                          Additional Questions or Creative Notes
-                        </label>
-                        <span className="booking-optional-tag">Optional</span>
-                      </div>
-                      <textarea
-                        id="addNotes"
-                        className="booking-textarea"
-                        placeholder="Anything else you'd like our studio team to know before we connect..."
-                        value={formData.contact.additionalNotes}
-                        onChange={(e) => handleContactChange("additionalNotes", e.target.value)}
-                      />
+                    <div className="booking-field-group booking-budget-field">
+                      <div className="booking-label-row"><label htmlFor="budgetRange" className="booking-field-label">Your budget</label><output htmlFor="budgetRange" className="booking-budget-value">₹{Number(formData.budget || 5000).toLocaleString("en-IN")}</output></div>
+                      <input id="budgetRange" className="booking-budget-range" type="range" min="5000" max="200000" step="5000" value={formData.budget || 5000} onChange={(e) => setFormData((prev) => ({ ...prev, budget: Number(e.target.value) }))} />
+                      <div className="booking-budget-limits"><span>₹5,000</span><span>₹2,00,000</span></div>
+                      <p className="booking-field-hint">This helps us shape a suitable proposal. It is not a confirmed price or payment.</p>
                     </div>
                   </motion.div>
-                )}
-
-                {/* ------------------------------------------------------------
-                    STEP 5: REVIEW & SUBMIT
-                    ------------------------------------------------------------ */}
-                {currentStep === 5 && (
-                  <motion.div
-                    key="step-5"
-                    initial={isReduced ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={isReduced ? false : { opacity: 0, y: -14 }}
-                    transition={{ duration: 0.45, ease: APPLE_EASE }}
-                  >
+                ) : (
+                  <motion.div key="checkout" initial={isReduced ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: APPLE_EASE }}>
                     <div className="booking-section-title-wrap">
-                      <span className="booking-step-eyebrow">{cmsSteps[4]?.eyebrow}</span>
-                      <h2 className="booking-step-title">{cmsSteps[4]?.title}</h2>
-                      <p className="booking-step-sub">
-                        {cmsSteps[4]?.description}
-                      </p>
+                      <span className="booking-step-eyebrow">STEP 02 / CHECKOUT</span>
+                      <h2 className="booking-step-title">Review your session request.</h2>
+                      <p className="booking-step-sub">Your selected budget is a planning guide. The studio will confirm the final quote and payment details with you before any payment is due.</p>
                     </div>
-
-                    <div className="booking-review-summary">
-                      {/* Section 1: Creative Brief Summary */}
-                      <div className="booking-review-card">
-                        <div className="booking-review-card-header">
-                          <span className="booking-review-card-title">
-                            01 / {categoryConfig.label} Creative Brief
-                          </span>
-                          <button
-                            type="button"
-                            className="booking-review-edit-btn"
-                            onClick={() => jumpToStep(1)}
-                          >
-                            Edit
-                          </button>
-                        </div>
-
-                        {categoryConfig.questions.map((q) => {
-                          const val = formData.brief[q.id];
-                          if (!val || (Array.isArray(val) && val.length === 0)) return null;
-
-                          return (
-                            <div key={q.id} className="booking-review-row">
-                              <span className="booking-review-label">{q.label}</span>
-                              {Array.isArray(val) ? (
-                                <div className="booking-review-chips">
-                                  {val.map((chip) => (
-                                    <span key={chip} className="booking-review-chip">
-                                      {chip}
-                                    </span>
-                                  ))}
-                                </div>
-                              ) : (
-                                <span className="booking-review-value">{val}</span>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Section 2: Schedule & Logistics Summary */}
-                      <div className="booking-review-card">
-                        <div className="booking-review-card-header">
-                          <span className="booking-review-card-title">02 / Schedule & Setting</span>
-                          <button
-                            type="button"
-                            className="booking-review-edit-btn"
-                            onClick={() => jumpToStep(2)}
-                          >
-                            Edit
-                          </button>
-                        </div>
-
-                        <div className="booking-review-row">
-                          <span className="booking-review-label">Timing Preference</span>
-                          <span className="booking-review-value">
-                            {formData.schedule.dateType === "specific" && formData.schedule.specificDate
-                              ? `Specific Date: ${formData.schedule.specificDate} (Subject to consultation)`
-                              : formData.schedule.flexibleTimeframe}
-                          </span>
-                        </div>
-
-                        {formData.schedule.location && (
-                          <div className="booking-review-row">
-                            <span className="booking-review-label">Location</span>
-                            <span className="booking-review-value">{formData.schedule.location}</span>
-                          </div>
-                        )}
-
-                        {formData.schedule.locationNotes && (
-                          <div className="booking-review-row">
-                            <span className="booking-review-label">Production Logistics</span>
-                            <span className="booking-review-value">{formData.schedule.locationNotes}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Section 3: References Summary */}
-                      <div className="booking-review-card">
-                        <div className="booking-review-card-header">
-                          <span className="booking-review-card-title">03 / References & Inspiration</span>
-                          <button
-                            type="button"
-                            className="booking-review-edit-btn"
-                            onClick={() => jumpToStep(3)}
-                          >
-                            Edit
-                          </button>
-                        </div>
-
-                        <div className="booking-review-row">
-                          <span className="booking-review-label">Inspiration Links</span>
-                          <span className="booking-review-value">
-                            {(formData.references?.links || []).filter(Boolean).length > 0 ? (
-                              (formData.references.links || []).filter(Boolean).map((lnk, i) => (
-                                <div key={i} style={{ wordBreak: "break-all" }}>
-                                  <a
-                                    href={lnk}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    style={{ color: "var(--booking-gold)", textDecoration: "underline" }}
-                                  >
-                                    {lnk}
-                                  </a>
-                                </div>
-                              ))
-                            ) : (
-                              <span style={{ color: "var(--booking-text-muted)" }}>None provided</span>
-                            )}
-                          </span>
-                        </div>
-
-                        <div className="booking-review-row">
-                          <span className="booking-review-label">Attached Files</span>
-                          <span className="booking-review-value">
-                            {(formData.references?.files || []).length > 0
-                              ? `${formData.references.files.length} file(s) attached`
-                              : "None attached"}
-                          </span>
-                        </div>
-
-                        {formData.references?.notes && (
-                          <div className="booking-review-row">
-                            <span className="booking-review-label">Resonance Notes</span>
-                            <span className="booking-review-value">{formData.references.notes}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Section 4: Contact Summary */}
-                      <div className="booking-review-card">
-                        <div className="booking-review-card-header">
-                          <span className="booking-review-card-title">04 / Contact Details</span>
-                          <button
-                            type="button"
-                            className="booking-review-edit-btn"
-                            onClick={() => jumpToStep(4)}
-                          >
-                            Edit
-                          </button>
-                        </div>
-
-                        <div className="booking-review-row">
-                          <span className="booking-review-label">Contact Person</span>
-                          <span className="booking-review-value">
-                            {formData.contact.name}
-                            {formData.contact.organization ? ` (${formData.contact.organization})` : ""}
-                          </span>
-                        </div>
-
-                        <div className="booking-review-row">
-                          <span className="booking-review-label">Email & Phone</span>
-                          <span className="booking-review-value">
-                            {formData.contact.email}
-                            {formData.contact.phone ? ` · ${formData.contact.phone}` : ""}
-                          </span>
-                        </div>
-
-                        <div className="booking-review-row">
-                          <span className="booking-review-label">Preferred Contact Method</span>
-                          <span className="booking-review-value">{formData.contact.preferredChannel}</span>
-                        </div>
-                      </div>
-
-                      {/* Studio Policy Reassurance Notice */}
-                      <div className="booking-review-notice">
-                        <strong>Studio Policy:</strong> Submitting this creative brief initiates a conversation. Pricing and calendar availability remain unconfirmed until we personally review your scope. We will follow up within 24–48 hours with availability, creative direction notes, and a tailored proposal.
-                      </div>
+                    <div className="booking-checkout-summary">
+                      <div className="booking-checkout-row"><span>Session</span><strong>{formData.brief?.occasionType || categoryConfig.label}</strong></div>
+                      <div className="booking-checkout-row"><span>Media</span><strong>{formData.mediaType}</strong></div>
+                      <div className="booking-checkout-row"><span>Location</span><strong>{formData.schedule.location}</strong></div>
+                      <div className="booking-checkout-row"><span>Preferred date</span><strong>{formData.schedule.specificDate}</strong></div>
+                      <div className="booking-checkout-row"><span>Contact</span><strong>{formData.contact.name} · {formData.contact.email}</strong></div>
+                      <div className="booking-checkout-row"><span>Reach by</span><strong>{formData.contact.preferredChannel}</strong></div>
+                      <div className="booking-checkout-total"><span>Budget guide</span><strong>₹{Number(formData.budget || 5000).toLocaleString("en-IN")}</strong></div>
                     </div>
+                    <p className="booking-checkout-note">No payment is collected on this page. After reviewing your request, Phantom Labs will send your confirmed proposal and checkout details.</p>
                   </motion.div>
                 )}
-              </AnimatePresence>
+              </div>
 
               {submitError && (
                 <div
@@ -1407,13 +727,13 @@ export default function BookingPage() {
                   </Link>
                 )}
 
-                {currentStep < 5 ? (
+                {currentStep === 1 ? (
                   <button
                     type="button"
                     className="booking-btn-next"
                     onClick={handleNext}
                   >
-                    <span>Continue to Step 0{currentStep + 1} →</span>
+                    <span>Continue to Checkout →</span>
                   </button>
                 ) : (
                   <button
@@ -1422,7 +742,7 @@ export default function BookingPage() {
                     onClick={handleSubmitBrief}
                     disabled={isSubmitting}
                   >
-                    <span>{isSubmitting ? "Delivering Brief..." : "Send Project Brief →"}</span>
+                    <span>{isSubmitting ? "Sending Request..." : "Send Session Request"}</span>
                   </button>
                 )}
               </div>

@@ -619,6 +619,8 @@ export const BOOKING_STEPS = [
 export const INITIAL_FORM_STATE = {
   category: "portraits",
   brief: {},
+  mediaType: "",
+  budget: 5000,
   schedule: {
     dateType: "flexible", // "specific" | "flexible"
     specificDate: "",
