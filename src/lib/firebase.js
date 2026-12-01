@@ -30,6 +30,17 @@ export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfi
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
+// Firebase Auth needs these values to complete the Google OAuth handshake.
+// Expose a safe readiness check so the login screen can explain missing
+// deployment configuration instead of showing Firebase's generic internal error.
+export function getFirebaseAuthConfigIssue() {
+  const required = ["apiKey", "authDomain", "projectId", "appId"];
+  const missing = required.filter((key) => !firebaseConfig[key]);
+  return missing.length
+    ? `Firebase sign-in is missing ${missing.join(", ")}. Set the VITE_FIREBASE_* variables in the deployment environment and redeploy.`
+    : "";
+}
+
 // Strict Single-Owner Security Credentials
 export const ADMIN_UID =
   env.VITE_ADMIN_UID ||

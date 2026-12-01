@@ -1,10 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import {
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   onAuthStateChanged,
 } from "@firebase/auth";
-import { auth, googleProvider, isAuthorizedOwner, ADMIN_EMAIL, ADMIN_UID } from "../../lib/firebase.js";
+import { auth, googleProvider, isAuthorizedOwner, ADMIN_EMAIL, ADMIN_UID, getFirebaseAuthConfigIssue } from "../../lib/firebase.js";
 
 const AdminAuthContext = createContext(null);
 
@@ -13,6 +14,25 @@ export function AdminAuthProvider({ children }) {
   const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
+
+  const describeAuthError = (error) => {
+    const configIssue = getFirebaseAuthConfigIssue();
+    if (configIssue) return configIssue;
+    switch (error?.code) {
+      case "auth/unauthorized-domain":
+        return "This website is not authorized for Google sign-in. Add its hostname to Firebase Authentication → Settings → Authorized domains, then try again.";
+      case "auth/operation-not-allowed":
+        return "Google sign-in is disabled for this Firebase project. Enable Google under Firebase Authentication → Sign-in method.";
+      case "auth/popup-blocked":
+        return "Your browser blocked the sign-in window. Please allow pop-ups and try again.";
+      case "auth/popup-closed-by-user":
+        return "The Google sign-in window was closed before sign-in finished. Please try again.";
+      case "auth/internal-error":
+        return "Google sign-in could not complete. Check that Google is enabled in Firebase Authentication and this website's hostname is listed under Authorized domains.";
+      default:
+        return error?.message || "Google authentication failed. Please try again.";
+    }
+  };
 
   // Listen to Firebase Auth state with immediate single-owner verification
   useEffect(() => {
@@ -89,7 +109,23 @@ export function AdminAuthProvider({ children }) {
       setAuthError("");
       setLoading(true);
 
-      const credential = await signInWithPopup(auth, googleProvider);
+      let credential;
+      try {
+        credential = await signInWithPopup(auth, googleProvider);
+      } catch (popupError) {
+        // Safari and privacy-focused browsers can fail Firebase's popup
+        // handshake. A full-page redirect uses the same provider and keeps
+        // the existing single-owner authorization check intact.
+        if ([
+          "auth/internal-error",
+          "auth/popup-blocked",
+          "auth/operation-not-supported-in-this-environment",
+        ].includes(popupError?.code)) {
+          await signInWithRedirect(auth, googleProvider);
+          return null;
+        }
+        throw popupError;
+      }
       const signedInUser = credential.user;
 
       if (!signedInUser.emailVerified) {
@@ -108,7 +144,7 @@ export function AdminAuthProvider({ children }) {
       setIsOwner(true);
       return signedInUser;
     } catch (err) {
-      setAuthError(err.message || "Google authentication failed.");
+      setAuthError(describeAuthError(err));
       throw err;
     } finally {
       setLoading(false);
