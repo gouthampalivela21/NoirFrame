@@ -367,7 +367,6 @@ export default function CmsCanvasBridge() {
         selector: makeSelector(element), tag: element.tagName.toLowerCase(), kind: element.matches("img,video,source") || image ? "image" : "text",
         frameSelector: makeSelector(frame),
         text, textNodeIndex, src: image, route: pageRoute, viewport: mode,
-        cmsField: pageRoute === "/studio" && element.matches("img") && (element.alt === "The Studio Space" || doc.querySelector("main img") === element) ? "studio.leadImage" : "",
         relatedImage: relatedImageElement && !element.matches("img,video,source") ? { selector: makeSelector(relatedImageElement), src: relatedImageElement.currentSrc || relatedImageElement.getAttribute("src") || "", alt: relatedImageElement.alt || "" } : null,
         alt: element.alt || "", href: link?.getAttribute("href") || "", linkSelector: link ? makeSelector(link) : "",
         fontSize: Math.round(parseFloat(computed.fontSize) || 32),

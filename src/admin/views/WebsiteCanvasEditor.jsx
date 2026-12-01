@@ -8,9 +8,7 @@ import { applyCmsImageObjectPosition, applyCmsImageSource, applyCmsImageZoom } f
 const PAGES = [
   { id: "hero", label: "Home", route: "/" },
   { id: "websiteExperience", label: "Website Experience", route: "/experiences/website-design" },
-  { id: "journeys", label: "Journeys", route: "/journeys" },
-  { id: "stories", label: "Stories", route: "/stories" },
-  { id: "studio", label: "The Studio", route: "/studio" },
+  { id: "stories", label: "Collections", route: "/stories" },
   { id: "booking", label: "Booking", route: "/book" },
   { id: "categoryPage:portraits", label: "Portraits", route: "/explore/portraits", category: true },
   { id: "categoryPage:editorial", label: "Editorial", route: "/explore/editorial", category: true },
@@ -289,13 +287,6 @@ export default function WebsiteCanvasEditor({ mode = "desktop", pageId = "hero",
         route: selection.route,
         viewport: otherMode,
       });
-    }
-    // The Studio lead photograph is also a first-class page field. Persisting
-    // it there makes replacement survive a full page render and immediately
-    // updates the actual live page, instead of relying only on a canvas DOM
-    // override that could be lost during React reconciliation.
-    if (selection?.cmsField === "studio.leadImage" && typeof elementEdit.src === "string") {
-      updateCMSPath(isMobile ? ["mobileContent", "studio", "leadImage"] : ["studio", "leadImage"], elementEdit.src);
     }
     iframeRef.current?.contentWindow?.postMessage({ type: "cms-canvas-live-edit", edit: elementEdit }, window.location.origin);
   };

@@ -8,8 +8,7 @@ import { useLiveCms } from "../context/LiveCmsContext.jsx";
 
 const NAV_LINKS = [
   { label: "Home", to: "/", match: ["/"] },
-  { label: "Stories", to: "/stories", match: ["/stories"] },
-  { label: "The Studio", to: "/studio", match: ["/studio"] },
+  { label: "Collections", to: "/stories", match: ["/stories"] },
   { label: "Contact", to: "/contact", match: ["/contact"] },
 ];
 
@@ -133,11 +132,9 @@ export default function Navbar() {
   const navLinks = Array.isArray(navigation) && navigation.length ? navigation : NAV_LINKS;
   const visibleNavLinks = navLinks.filter((link) => {
     const destination = String(link.to || "");
-    if (/^\/(journeys|services)(?:[/?#]|$)/i.test(destination)) return false;
     const pageId = destination === "/" ? "hero"
       : destination.startsWith("/experiences") ? "websiteExperience"
           : destination.startsWith("/stories") ? "stories"
-            : destination.startsWith("/studio") ? "studio"
               : destination.startsWith("/book") || destination.startsWith("/contact") ? "booking"
                 : null;
     return !pageId || cms.pagePublication?.[pageId] !== false;
@@ -146,8 +143,7 @@ export default function Navbar() {
   const isExperienceDark =
     location.pathname.startsWith("/experiences") ||
     location.pathname.startsWith("/book") ||
-    location.pathname.startsWith("/contact") ||
-    location.pathname.startsWith("/journeys");
+    location.pathname.startsWith("/contact");
   const isCategoryPage = location.pathname.startsWith("/stories/");
   const isEditorial = location.pathname.startsWith("/explore") || location.pathname.startsWith("/stories/portraits");
 
@@ -192,14 +188,14 @@ export default function Navbar() {
               const active = isLinkActive(link);
               return (
                 <Link
-                  key={link.label}
+                  key={link.to === "/stories" && /^stories$/i.test(link.label) ? "Collections" : link.label}
                   to={link.to}
                   data-cursor="pointer"
                   className={`nav-link ${active ? "is-active active" : ""}`}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                 >
-                  {link.label}
+                  {link.to === "/stories" && /^stories$/i.test(link.label) ? "Collections" : link.label}
                 </Link>
               );
             })}
@@ -292,7 +288,7 @@ export default function Navbar() {
                     const active = isLinkActive(link);
                     return (
                       <motion.div
-                        key={link.label}
+                        key={link.to === "/stories" && /^stories$/i.test(link.label) ? "Collections" : link.label}
                         custom={idx}
                         variants={itemVariants}
                         initial={isReduced ? false : "closed"}
@@ -305,7 +301,7 @@ export default function Navbar() {
                           aria-current={active ? "page" : undefined}
                           onClick={() => setMenuOpen(false)}
                         >
-                          {link.label}
+                          {link.to === "/stories" && /^stories$/i.test(link.label) ? "Collections" : link.label}
                         </Link>
                       </motion.div>
                     );

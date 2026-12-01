@@ -14,8 +14,6 @@ const WebsiteExperiencePage = lazy(() => import("./pages/WebsiteExperiencePage.j
 const EditorialFeaturePage = lazy(() => import("./pages/EditorialFeaturePage.jsx"));
 const BookingPage = lazy(() => import("./pages/BookingPage.jsx"));
 const StoriesPage = lazy(() => import("./pages/StoriesPage.jsx"));
-const JourneysPage = lazy(() => import("./pages/JourneysPage.jsx"));
-const StudioPage = lazy(() => import("./pages/StudioPage.jsx"));
 const ClientPortal = lazy(() => import("./pages/ClientPortal.jsx"));
 
 // Admin Dashboard & Live CMS
@@ -33,19 +31,13 @@ function AppShell() {
   const isEditorial =
     location.pathname.startsWith("/explore") ||
     location.pathname.startsWith("/stories/portraits") ||
-    location.pathname.startsWith("/stories") ||
-    location.pathname.startsWith("/journeys") ||
-    location.pathname.startsWith("/studio");
+    location.pathname.startsWith("/stories");
   const cmsPageId = location.pathname === "/"
     ? "hero"
     : location.pathname.startsWith("/experiences")
       ? "websiteExperience"
-      : location.pathname.startsWith("/journeys")
-        ? "journeys"
         : location.pathname.startsWith("/stories")
           ? "stories"
-          : location.pathname.startsWith("/studio")
-            ? "studio"
             : location.pathname.startsWith("/book") || location.pathname.startsWith("/contact")
               ? "booking"
               : null;
@@ -227,26 +219,10 @@ function AppShell() {
             <Route path="/stories/portraits" element={<Navigate to="/explore/portraits" replace />} />
             
             <Route
-              path="/stories"
+              path="/stories/:collectionId?"
               element={
                 <Suspense fallback={<div className="page-loader-placeholder" />}>
                   <StoriesPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/journeys"
-              element={
-                <Suspense fallback={<div className="page-loader-placeholder" />}>
-                  <JourneysPage />
-                </Suspense>
-              }
-            />
-            <Route
-              path="/studio"
-              element={
-                <Suspense fallback={<div className="page-loader-placeholder" />}>
-                  <StudioPage />
                 </Suspense>
               }
             />
@@ -300,7 +276,6 @@ function AppShell() {
 
             {/* Preserve Homepage CTA Destinations Cleanly */}
             <Route path="/work" element={<Navigate to="/stories" replace />} />
-            <Route path="/services" element={<Navigate to="/journeys" replace />} />
 
             {/* Fallback for all other routes redirects to home */}
             <Route path="*" element={<Navigate to="/" replace />} />

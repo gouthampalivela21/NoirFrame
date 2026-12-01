@@ -3159,3 +3159,75 @@
   .editorial-page--fashion .editorial-feature-card-copy h3,
   .editorial-page--fashion .editorial-feature-card-copy p { font-size: 17px; }
 }
+
+.collection-title {
+  margin: 0 0 24px;
+  text-align: center;
+  font-size: clamp(40px, 6vw, 80px);
+  letter-spacing: -.055em;
+}
+.collection-hand {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 1190px;
+  box-sizing: border-box;
+  justify-content: safe center;
+  gap: 36px 0;
+  padding: 20px 18px;
+  margin: 0 auto;
+  list-style: none;
+}
+.collection-hand::-webkit-scrollbar { display: none; }
+.collection-hand + .collection-hand { margin-top: 36px; }
+.collection-hand li {
+  flex: 0 0 calc(20% + 12px);
+  max-width: 100%;
+  margin-inline: -6px;
+  position: relative;
+  transform: rotate(-3deg);
+  transition: transform .2s ease;
+}
+.collection-hand li:nth-child(3n+2) { transform: rotate(2deg); }
+.collection-hand li:nth-child(3n) { transform: rotate(-1deg); }
+.collection-hand li:focus-within { z-index: 2; transform: translateY(-7px); }
+@media (hover: hover) {
+  .collection-hand li:hover { z-index: 2; transform: translateY(-7px); }
+}
+.collection-card {
+  display: block;
+  height: 100%;
+  padding: 7px;
+  border: 1px solid #d7d3ca;
+  border-radius: 14px;
+  background: #fffefa;
+  box-shadow: 0 4px 14px #211a111c;
+  color: inherit;
+  text-decoration: none;
+}
+.collection-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.collection-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 6px 7px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .collection-hand li { flex-basis: 46%; margin-inline: -2px; }
+  .collection-hand { gap: 20px 0; padding-inline: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .collection-hand li { transition: none; }
+}
+.collection-empty-cover { display: block; aspect-ratio: 3 / 4; background: #f1efe9; border-radius: 8px; }
+.independent-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
+.independent-gallery img { width: 100%; height: auto; }

@@ -1,142 +1,75 @@
-import React, { useState, useEffect, useMemo } from "react";
-import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
+import React, { useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+
 import { useLiveCms } from "../context/LiveCmsContext.jsx";
-import { prefersReducedMotion } from "../utils/helpers.js";
+
 import { setPageMetadata } from "../utils/pageMetadata.js";
-import { optimizedImageSrc } from "../utils/optimizedImageSrc.js";
+import { defaultCollections } from "../data/collections.js";
 import "../styles/editorialMagazine.css";
 
-const APPLE_EASE = [0.22, 1, 0.36, 1];
-const conciseCopy = (value, limit = 22) => {
-  if (typeof value !== "string") return "";
-  const words = value.trim().split(/\s+/).filter(Boolean);
-  return words.length <= limit ? value : `${words.slice(0, limit).join(" ").replace(/[,:;.!?]+$/, "")}…`;
-};
-
 export default function StoriesPage() {
-  const { stories, pages, isLoading } = useLiveCms();
+  const { collectionId } = useParams();
+  const { cms, pages, isLoading } = useLiveCms();
   const storyPage = pages?.stories || {};
-  const [selectedGenre, setSelectedGenre] = useState("All");
-  const isReduced = prefersReducedMotion();
+  const collections = Array.isArray(cms.collections) ? cms.collections : defaultCollections;
+  const title = (storyPage.headline || "Collections").replace(/^Stories Framed in Light\.$/i, "Collections").replace(/\bstories\b/gi, "Collections");
 
   useEffect(() => {
-    setPageMetadata(storyPage.seoTitle || "Stories & Field Notes — Phantom Labs", storyPage.seoDescription);
+    setPageMetadata((storyPage.seoTitle || "Collections — Phantom Labs").replace(/Stories(?: & Field Notes)?/gi, "Collections"), storyPage.seoDescription);
     if (window.__lenis) {
       window.__lenis.scrollTo(0, { immediate: true });
     }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
   }, [storyPage.seoTitle, storyPage.seoDescription]);
 
-  const genres = useMemo(() => {
-    const set = new Set(["All"]);
-    (stories || []).forEach((s) => {
-      if (s.category) set.add(s.category);
-    });
-    return Array.from(set);
-  }, [stories]);
+  const selected = collections.find(item => item.id === collectionId);
+  useEffect(() => {
+    if (selected && collectionId) {
+      setPageMetadata(selected.title + " — Phantom Labs");
+      window.scrollTo(0, 0);
+    }
+  }, [collectionId, selected?.title]);
 
-  const filteredStories = useMemo(() => {
-    if (!Array.isArray(stories)) return [];
-    if (selectedGenre === "All") return stories;
-    return stories.filter(
-      (s) => s.category?.toLowerCase() === selectedGenre.toLowerCase()
-    );
-  }, [stories, selectedGenre]);
-
-  const [featuredStory, ...otherStories] = filteredStories;
-  const getImage = (story) => optimizedImageSrc(
-    story.leadImage?.src || story.coverImage || story.image || "/images/hero-villa-wide.jpg"
-  );
-  const getStoryUrl = (story) => `/explore/${story.id || story.category?.toLowerCase() || "portraits"}`;
+  if (collectionId) {
+    const photos = (selected?.photos || []).filter(Boolean);
+    return <main className="stories-magazine-page"><div className="stories-magazine-container">
+      <Link to="/stories">← Collections</Link>
+      <h1 className="collection-title">{selected?.title || (isLoading ? "Loading…" : "Collection unavailable")}</h1>
+      {selected && (photos.length || selected.cover
+        ? <div className="independent-gallery">{(photos.length ? photos : [selected.cover]).map((src, index) =>
+            <img key={index} src={src} alt={selected.title + ", photograph " + (index + 1)} loading="lazy" />
+          )}</div>
+        : <p className="stories-magazine-empty">Photographs haven’t been added to this collection yet.</p>)}
+    </div></main>;
+  }
 
   return (
     <main className="stories-magazine-page">
       <div className="stories-magazine-container">
         <header className="stories-magazine-header">
-          <div className="stories-magazine-issue-line">
-            <span>{storyPage.eyebrow || "Phantom Labs · The Journal"}</span>
-            <span>Photography &amp; Culture</span>
-          </div>
-          <div className="stories-magazine-title-block">
-            <span className="stories-magazine-kicker">The visual issue · 2026</span>
-            <h1>{storyPage.headline || "Stories Framed in Light."}</h1>
-            <p>{conciseCopy(storyPage.intro || "A journal of portraiture, light and human connection.", 24)}</p>
-          </div>
-          <nav className="stories-category-nav" aria-label="Filter stories by category">
-            {genres.map((genre) => (
-              <button
-                key={genre}
-                type="button"
-                className={selectedGenre === genre ? "is-active" : ""}
-                aria-pressed={selectedGenre === genre}
-                onClick={() => setSelectedGenre(genre)}
-              >
-                {genre}
-              </button>
-            ))}
-          </nav>
+          <h1 className="collection-title">{title}</h1>
         </header>
 
         {isLoading ? (
-          <div className="stories-magazine-empty" role="status">Opening the journal…</div>
-        ) : !featuredStory ? (
-          <div className="stories-magazine-empty">No stories published under this category yet.</div>
+          <div className="stories-magazine-empty" role="status">Loading collections…</div>
+        ) : !collections.length ? (
+          <div className="stories-magazine-empty">No collections published yet.</div>
         ) : (
-          <>
-            <motion.article
-              className="stories-magazine-feature"
-              initial={isReduced ? false : { opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: APPLE_EASE }}
-            >
-              <Link to={getStoryUrl(featuredStory)} className="stories-magazine-feature-image">
-                <img src={getImage(featuredStory)} alt={featuredStory.leadImage?.alt || featuredStory.headline} fetchPriority="high" />
-                <span className="stories-magazine-image-index">01 / {featuredStory.category || "The feature"}</span>
-              </Link>
-              <div className="stories-magazine-feature-copy">
-                <span className="stories-magazine-kicker">{featuredStory.issueKicker || "The cover story"}</span>
-                <h2><Link to={getStoryUrl(featuredStory)}>{featuredStory.headline}</Link></h2>
-                {featuredStory.deck && <p>{conciseCopy(featuredStory.deck, 26)}</p>}
-                <div className="stories-magazine-byline">
-                  <span>{featuredStory.byline?.replace("Photography & Words by ", "") || "Phantom Labs"}</span>
-                  <Link to={getStoryUrl(featuredStory)}>Read the story <span aria-hidden="true">↗</span></Link>
-                </div>
-              </div>
-            </motion.article>
-
-            {otherStories.length > 0 && (
-              <section className="stories-magazine-collection" aria-label="More stories">
-                <div className="stories-magazine-section-heading">
-                  <span>In this issue</span>
-                  <h2>More perspectives</h2>
-                </div>
-                <div className="stories-magazine-grid">
-                  {otherStories.map((story, idx) => (
-                    <motion.article
-                      key={story.id || idx}
-                      className="stories-magazine-card"
-                      initial={isReduced ? false : { opacity: 0, y: 14 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.1 }}
-                      transition={{ duration: 0.55, delay: (idx % 3) * 0.06, ease: APPLE_EASE }}
-                    >
-                      <Link to={getStoryUrl(story)} className="stories-magazine-card-image">
-                        <img src={getImage(story)} alt={story.leadImage?.alt || story.headline} loading="lazy" decoding="async" />
-                        <span>{story.category || "Editorial"}</span>
-                      </Link>
-                      <div className="stories-magazine-card-copy">
-                        <span className="stories-magazine-kicker">{story.issueKicker || "Field note"}</span>
-                        <h3><Link to={getStoryUrl(story)}>{story.headline}</Link></h3>
-                        {story.deck && <p>{conciseCopy(story.deck, 18)}</p>}
-                        <Link className="stories-magazine-read-link" to={getStoryUrl(story)}>Read story <span aria-hidden="true">↗</span></Link>
-                      </div>
-                    </motion.article>
-                  ))}
-                </div>
-              </section>
-            )}
-          </>
+          ["Collections", "More collection cards"].map((row, rowIndex) => (
+          <ul key={row} className="collection-hand" aria-label={row}>
+            {collections.slice(rowIndex ? Math.ceil(collections.length / 2) : 0, rowIndex ? collections.length : Math.ceil(collections.length / 2)).map((story, index) => (
+              <li key={story.id}>
+                <Link className="collection-card" to={"/stories/" + encodeURIComponent(story.id)}>
+                  {story.cover ? <img src={story.cover} alt="" loading={!rowIndex && index < 3 ? "eager" : "lazy"} /> : <span className="collection-empty-cover" aria-hidden="true" />}
+                  <span className="collection-caption">
+                    {story.title}
+                    <span aria-hidden="true">↗</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          ))
         )}
       </div>
     </main>

@@ -30,7 +30,7 @@ const WHY_CARDS = [
 const VALUE_CARDS = [
   { title: "A thoughtful approach.", text: "Every session is shaped around who you are and what you want to remember.", linkLabel: "Learn about our approach", linkTo: "#approach" },
   { title: "Care in every detail.", text: "From the first conversation to your finished gallery, we work with care and intention.", linkLabel: "See how we work", linkTo: "#features" },
-  { title: "Inclusive by design.", text: "We create welcoming sessions that honour every person, connection and story.", linkLabel: "Explore our stories", linkTo: "/stories" },
+  { title: "Inclusive by design.", text: "We create welcoming sessions that honour every person, connection and story.", linkLabel: "Explore our collections", linkTo: "/stories" },
 ];
 
 const getDerivedGallery = (story) => [

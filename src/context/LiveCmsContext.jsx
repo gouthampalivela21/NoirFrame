@@ -6,6 +6,14 @@ import { withoutDemoPhotoReferences } from "../utils/demoPhotoPlaceholders.js";
 const LiveCmsContext = createContext(null);
 const STORAGE_KEY = "phantom_labs_live_cms_v3";
 
+// Older published CMS snapshots can still contain links to retired pages.
+function activeLinks(links) {
+  return (Array.isArray(links) ? links : []).filter(link =>
+    link && !/^\/(journeys|services|studio)(?:[/?#]|$)/i.test(link.to) &&
+    !/^the life$/i.test(String(link.label).trim())
+  );
+}
+
 function applyMobileContent(base, overrides) {
   if (overrides === undefined || overrides === null) return base;
   if (Array.isArray(overrides)) {
@@ -168,11 +176,9 @@ export function LiveCmsProvider({ children }) {
       websiteExperience: visibleCms.websiteExperience || {},
       categories: visibleCms.categories || [],
     },
-    studio: visibleCms.studio || {},
-    journeys: visibleCms.journeys || { packages: [] },
     stories: visibleCms.stories || [],
-    footer: visibleCms.footer || {},
-    navigation: visibleCms.navigation || [],
+    footer: { ...visibleCms.footer, links: activeLinks(visibleCms.footer?.links) },
+    navigation: activeLinks(visibleCms.navigation),
     branding: visibleCms.branding || {},
     pages: visibleCms.pages || {},
     booking: visibleCms.booking || {},

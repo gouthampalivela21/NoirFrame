@@ -12,9 +12,7 @@ import {
 } from "./supabaseAdmin.js";
 import {
   defaultLiveCmsCategories,
-  defaultLiveCmsJourneys,
   defaultLiveCmsStories,
-  defaultLiveCmsStudio,
 } from "../src/data/liveCmsDefaults.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -660,8 +658,6 @@ export async function getCMSContent() {
     portfolio: [],
     categories: defaultLiveCmsCategories,
     stories: defaultLiveCmsStories,
-    journeys: defaultLiveCmsJourneys,
-    studio: defaultLiveCmsStudio,
     services: [],
     testimonials: [],
   });

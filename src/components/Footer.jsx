@@ -40,12 +40,12 @@ export default function Footer() {
           <nav className="footer__links-nav" aria-label="Footer Navigation">
             {links.map((link) => (
               <Link
-                key={link.label}
+                key={link.to === "/stories" && /^stories$/i.test(link.label) ? "Collections" : link.label}
                 to={link.to}
                 data-cursor="pointer"
                 className="footer__link"
               >
-                {link.label}
+                {link.to === "/stories" && /^stories$/i.test(link.label) ? "Collections" : link.label}
               </Link>
             ))}
           </nav>

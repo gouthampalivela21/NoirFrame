@@ -3,8 +3,11 @@ import { useNavigate } from "react-router-dom";
 import { ChevronRight, Eye, EyeOff } from "lucide-react";
 import { useStudioAdmin } from "../context/StudioAdminContext.jsx";
 
+import { defaultCollections } from "../../data/collections.js";
+import ImageUploadControl from "../components/ImageUploadControl.jsx";
+
 const CANVAS_PAGES = [
-  { group: "Main pages", items: [["hero", "Home", "Edit the homepage and every element on it."], ["websiteExperience", "Website Experience", "Edit the showcase, details and calls to action."], ["journeys", "Journeys", "Edit journey content and imagery."], ["stories", "Stories", "Edit story listing and content."], ["studio", "The Studio", "Edit studio information and photography."], ["booking", "Booking", "Edit the booking page and its details."]] },
+  { group: "Main pages", items: [["hero", "Home", "Edit the homepage and every element on it."], ["websiteExperience", "Website Experience", "Edit the showcase, details and calls to action."], ["stories", "Collections", "Edit the collection listing layout."], ["booking", "Booking", "Edit the booking page and its details."]] },
   { group: "Category pages", items: [["categoryPage:portraits", "Portraits", "Edit the complete Portraits page."], ["categoryPage:editorial", "Editorial", "Edit the complete Editorial page."], ["categoryPage:brands", "Brands", "Edit the complete Brands page."], ["categoryPage:commercial", "Commercial", "Edit the complete Commercial page."], ["categoryPage:couples", "Couples", "Edit the complete Couples page."], ["categoryPage:events", "Events", "Edit the complete Events page."]] },
 ];
 
@@ -13,6 +16,12 @@ export default function WebsiteContentView({ mode = "desktop" }) {
   const { cmsData, updateCMSPath, saveCMSChanges } = useStudioAdmin();
   const isMobile = mode === "mobile";
   const [publishingOffer, setPublishingOffer] = useState(false);
+  const collections = cmsData.collections || defaultCollections;
+  const [cardId, setCardId] = useState(defaultCollections[0].id);
+  const card = collections.find(item => item.id === cardId) || collections[0];
+  const changeCard = patch => updateCMSPath(["collections"], collections.map(item =>
+    item.id === card.id ? { ...item, ...patch } : item
+  ));
   const offer = cmsData.promotionBar || {};
   const updateOffer = (field, value) => updateCMSPath(["promotionBar", field], value);
   const toggleOfferPublished = async () => {
@@ -58,6 +67,18 @@ export default function WebsiteContentView({ mode = "desktop" }) {
         </div>
       </div>
     </section>
+    {card && <section className="canvas-cms-group">
+      <h2>Collection cards</h2>
+      <select className="studio-select" aria-label="Choose collection" value={card.id} onChange={event => setCardId(event.target.value)}>
+        {collections.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select>
+      <label>Card title<input className="studio-input" value={card.title} onChange={event => changeCard({ title: event.target.value })} /></label>
+      <ImageUploadControl key={card.id} label="Card cover" value={card.cover} onChange={cover => changeCard({ cover })} />
+      {(card.photos || []).map((photo, index) => <ImageUploadControl key={card.id + index} label={"Gallery photo " + (index + 1)} value={photo}
+        onChange={src => changeCard({ photos: card.photos.map((old, i) => i === index ? src : old) })} />)}
+      <button className="studio-btn-secondary" onClick={() => changeCard({ photos: [...(card.photos || []), ""] })}>Add gallery photo</button>
+      <button className="studio-btn-primary" onClick={() => saveCMSChanges(cmsData)}>Publish CMS changes</button>
+    </section>}
     {CANVAS_PAGES.map((group) => <section className="canvas-cms-group" key={group.group}>
       <div className="canvas-cms-group-heading"><h2>{group.group}</h2><span>{group.items.length} pages</span></div>
       <div className="canvas-cms-page-grid">{group.items.map(([id, title, description], index) => <button type="button" className="canvas-cms-page-card" key={id} onClick={() => openEditor(id)}><span className="canvas-cms-page-index">{String(index + 1).padStart(2, "0")}</span><span className="canvas-cms-page-title">{title}</span><span className="canvas-cms-page-description">{description}</span><span className="canvas-cms-open">Open canvas <ChevronRight size={14} /></span></button>)}</div>

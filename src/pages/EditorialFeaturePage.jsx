@@ -313,7 +313,7 @@ export default function EditorialFeaturePage({ categoryOverride }) {
       <div style={{ minHeight: "100vh", background: "#f7ede0", padding: "120px 24px", textAlign: "center" }}>
         <h1 style={{ fontFamily: "serif", fontSize: "32px", color: "#111" }}>Story Not Found</h1>
         <Link to="/stories" style={{ color: "#777", textDecoration: "underline", marginTop: "16px", display: "inline-block" }}>
-          ← Back to Stories
+          ← Back to Collections
         </Link>
       </div>
     );

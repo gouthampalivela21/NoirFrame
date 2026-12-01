@@ -109,9 +109,7 @@ function ModuleStageInspection({ module, subVariant, onToggleSubVariant }) {
             <span className="inside-nav-sim__brand">PHANTOM LABS</span>
             <div className="inside-nav-sim__links">
               <span className="is-current">Home</span>
-              <span>Stories</span>
-              <span>Journeys</span>
-              <span>The Studio</span>
+              <span>Collections</span>
             </div>
             <span className="inside-nav-sim__btn">Start a Conversation →</span>
           </div>

@@ -5,7 +5,6 @@ import {
   Save,
   Home,
   Grid,
-  Building,
   Mail,
   Globe,
   Plus,
@@ -19,7 +18,6 @@ export default function SettingsCMSView() {
     updateCMSHero,
     updateCMSWebsiteSection,
     updateCMSCategories,
-    updateCMSStudio,
     updateCMSFooter,
     saveCMSChanges,
   } = useStudioAdmin();
@@ -30,14 +28,12 @@ export default function SettingsCMSView() {
   const [hero, setHero] = useState(cmsData.hero || {});
   const [websiteSection, setWebsiteSection] = useState(cmsData.websiteSection || {});
   const [categories, setCategories] = useState(cmsData.categories || []);
-  const [studio, setStudio] = useState(cmsData.studio || {});
   const [footer, setFooter] = useState(cmsData.footer || {});
 
   useEffect(() => {
     if (cmsData.hero) setHero(cmsData.hero);
     if (cmsData.websiteSection) setWebsiteSection(cmsData.websiteSection);
     if (Array.isArray(cmsData.categories)) setCategories(cmsData.categories);
-    if (cmsData.studio) setStudio(cmsData.studio);
     if (cmsData.footer) setFooter(cmsData.footer);
   }, [cmsData]);
 
@@ -62,36 +58,6 @@ export default function SettingsCMSView() {
     updateCMSCategories(updated);
   };
 
-  // Studio Handlers
-  const handleStudioChange = (field, val) => {
-    const updated = { ...studio, [field]: val };
-    setStudio(updated);
-    updateCMSStudio(updated);
-  };
-
-  const handleFounderChange = (field, val) => {
-    const updatedFounder = { ...(studio.founder || {}), [field]: val };
-    const updated = { ...studio, founder: updatedFounder };
-    setStudio(updated);
-    updateCMSStudio(updated);
-  };
-
-  const handlePrincipleChange = (idx, field, val) => {
-    const princs = [...(studio.principles || [])];
-    princs[idx] = { ...(princs[idx] || {}), [field]: val };
-    const updated = { ...studio, principles: princs };
-    setStudio(updated);
-    updateCMSStudio(updated);
-  };
-
-  const handleSpaceChange = (idx, field, val) => {
-    const sps = [...(studio.spaces || [])];
-    sps[idx] = { ...(sps[idx] || {}), [field]: val };
-    const updated = { ...studio, spaces: sps };
-    setStudio(updated);
-    updateCMSStudio(updated);
-  };
-
   // Footer Handlers
   const handleFooterChange = (field, val) => {
     const updated = { ...footer, [field]: val };
@@ -102,7 +68,6 @@ export default function SettingsCMSView() {
   const TABS = [
     { id: "home", label: "Home Page", icon: Home },
     { id: "categories", label: "Categories Showcase", icon: Grid },
-    { id: "studio", label: "The Studio Page", icon: Building },
     { id: "footer", label: "Footer & Contact", icon: Mail },
     { id: "seo", label: "Global SEO", icon: Globe },
   ];
@@ -417,149 +382,6 @@ export default function SettingsCMSView() {
               </div>
             </div>
           ))}
-        </div>
-      )}
-
-      {/* TAB 3: THE STUDIO PAGE */}
-      {activeTab === "studio" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          {/* Masthead & Philosophy */}
-          <div className="studio-card">
-            <h3 className="studio-serif" style={{ fontSize: "18px", margin: "0 0 16px 0", color: "#111" }}>
-              The Studio Masthead & Manifesto
-            </h3>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1.5fr", gap: "14px" }}>
-              <div className="studio-form-group">
-                <label className="studio-form-label">Page Headline</label>
-                <input
-                  type="text"
-                  className="studio-input"
-                  value={studio.headline || "The Studio."}
-                  onChange={(e) => handleStudioChange("headline", e.target.value)}
-                />
-              </div>
-
-              <div className="studio-form-group">
-                <label className="studio-form-label">Page Subtitle</label>
-                <input
-                  type="text"
-                  className="studio-input"
-                  value={studio.subtitle || ""}
-                  onChange={(e) => handleStudioChange("subtitle", e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div style={{ marginTop: "12px" }}>
-              <ImageUploadControl
-                label="Full-Bleed Studio Lead Photo"
-                value={studio.leadImage || ""}
-                onChange={(url) => handleStudioChange("leadImage", url)}
-                aspectRatio="16/9"
-                helperText="Primary architectural photograph shown at the top of /studio."
-              />
-            </div>
-
-            <div className="studio-form-group" style={{ marginTop: "16px" }}>
-              <label className="studio-form-label">Manifesto / Philosophy Statement</label>
-              <textarea
-                className="studio-textarea"
-                rows={3}
-                value={studio.philosophy || ""}
-                onChange={(e) => handleStudioChange("philosophy", e.target.value)}
-              />
-            </div>
-          </div>
-
-          {/* Three Core Principles */}
-          <div className="studio-card">
-            <h3 className="studio-serif" style={{ fontSize: "18px", margin: "0 0 16px 0", color: "#111" }}>
-              The Three Tenets / Principles
-            </h3>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px" }}>
-              {(studio.principles || []).map((pr, idx) => (
-                <div key={idx} style={{ padding: "14px", border: "1px solid var(--studio-border-crisp)", borderRadius: "8px", background: "#FAF9F6" }}>
-                  <div style={{ fontSize: "11px", fontWeight: "600", color: "#A1A1AA", marginBottom: "6px" }}>
-                    TENET 0{idx + 1}
-                  </div>
-                  <input
-                    type="text"
-                    className="studio-input"
-                    style={{ fontWeight: "600", marginBottom: "8px" }}
-                    value={pr.title || ""}
-                    onChange={(e) => handlePrincipleChange(idx, "title", e.target.value)}
-                  />
-                  <textarea
-                    className="studio-textarea"
-                    rows={3}
-                    value={pr.desc || ""}
-                    onChange={(e) => handlePrincipleChange(idx, "desc", e.target.value)}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Founder Profile */}
-          <div className="studio-card">
-            <h3 className="studio-serif" style={{ fontSize: "18px", margin: "0 0 16px 0", color: "#111" }}>
-              Founder & Principal Profile
-            </h3>
-
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
-              <div className="studio-form-group">
-                <label className="studio-form-label">Founder Full Name</label>
-                <input
-                  type="text"
-                  className="studio-input"
-                  value={studio.founder?.name || ""}
-                  onChange={(e) => handleFounderChange("name", e.target.value)}
-                />
-              </div>
-
-              <div className="studio-form-group">
-                <label className="studio-form-label">Title / Role</label>
-                <input
-                  type="text"
-                  className="studio-input"
-                  value={studio.founder?.role || ""}
-                  onChange={(e) => handleFounderChange("role", e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div style={{ marginTop: "12px" }}>
-              <ImageUploadControl
-                label="Founder Portrait Photograph"
-                value={studio.founder?.portrait || ""}
-                onChange={(url) => handleFounderChange("portrait", url)}
-                aspectRatio="1/1"
-                helperText="Square circular avatar photo of the founder."
-              />
-            </div>
-
-            <div className="studio-form-group" style={{ marginTop: "16px" }}>
-              <label className="studio-form-label">Founder Editorial Quote</label>
-              <input
-                type="text"
-                className="studio-input"
-                value={studio.founder?.quote || ""}
-                onChange={(e) => handleFounderChange("quote", e.target.value)}
-              />
-            </div>
-
-            <div className="studio-form-group">
-              <label className="studio-form-label">Founder Biography</label>
-              <textarea
-                className="studio-textarea"
-                rows={3}
-                value={studio.founder?.bio || ""}
-                onChange={(e) => handleFounderChange("bio", e.target.value)}
-              />
-            </div>
-          </div>
         </div>
       )}
 

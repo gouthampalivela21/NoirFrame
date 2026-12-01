@@ -87,69 +87,6 @@ export const defaultLiveCmsCategories = [
 
 export const defaultLiveCmsStories = Object.values(EDITORIAL_STORIES);
 
-export const defaultLiveCmsJourneys = {
-  headline: "Journeys & Commissions.",
-  subtitle:
-    "Bespoke photography and motion experiences designed around unhurried presence.",
-  pageTitle: "Journeys.",
-  pageIntro: "Portraits, celebrations, places and ideas — photographed with care.",
-  heroImage: "/images/hero-villa-wide.webp",
-  heroImageMobile: "/images/hero-villa-mobile.webp",
-  heroAlt: "A sunlit architectural space waiting for a story",
-  closingTitle: "Let’s make something meaningful.",
-  closingBody: "Tell us what you have in mind. We’ll take it from there.",
-  closingCtaLabel: "Start a conversation",
-  closingCtaLink: "/book",
-  chapters: [
-    { id: "portraits", category: "Portraits", title: "Portraits, at your pace.", copy: "A considered portrait session, shaped around who you are and how you want to be seen.", image: "/images/editorial/mira-studio-lead.jpg", alt: "A portrait subject resting in warm afternoon window light", imagePosition: "center 42%", bookingCategory: "Portraits" },
-    { id: "couples", category: "Couples", title: "A story made together.", copy: "Honest photographs of the small gestures, shared rituals and moments that feel like you.", image: "/images/tiles/tile-couples.jpg", alt: "A couple together in the last light of the day", imagePosition: "center 48%", bookingCategory: "Couples" },
-    { id: "destinations", category: "Destination Stories", title: "Somewhere worth remembering.", copy: "A thoughtful record of the people, place and feeling that bring a gathering to life.", image: "/images/hero-villa-wide.jpg", alt: "A quiet architectural space in warm evening light", imagePosition: "center 55%", bookingCategory: "Events" },
-    { id: "creative-projects", category: "Creative Projects", title: "Ideas, made visible.", copy: "Photography and motion for brands, editorials and projects with a clear point of view.", image: "/images/tiles/tile-editorial.jpg", alt: "An editorial portrait shaped by shadow and soft natural light", imagePosition: "center 40%", bookingCategory: "Editorial" },
-  ],
-  packages: [
-    {
-      id: "j01",
-      title: "The Monograph Portrait",
-      category: "Portraits",
-      price: "₹75,000",
-      timeline: "2–3 Weeks",
-      deliverables:
-        "Full afternoon daylight session, 20 hand-retouched master plates, 3 archival cotton rag prints, private digital gallery.",
-      image: "/images/editorial/mira-studio-lead.jpg",
-    },
-    {
-      id: "j02",
-      title: "Intimate Unions & Couples",
-      category: "Couples",
-      price: "₹1,85,000",
-      timeline: "4–6 Weeks",
-      deliverables:
-        "Pre-wedding monograph, 2-day discreet observation, custom hand-bound linen heirloom book, master digital archives.",
-      image: "/images/tiles/tile-couples.jpg",
-    },
-    {
-      id: "j03",
-      title: "Editorial & Fashion Campaigns",
-      category: "Editorial",
-      price: "₹2,50,000",
-      timeline: "3–4 Weeks",
-      deliverables:
-        "Creative direction, full production team, 35mm & 120mm film archives, 4K motion vignettes, commercial licensing.",
-      image: "/images/tiles/tile-editorial.jpg",
-    },
-    {
-      id: "j04",
-      title: "Brand Atmospheres & Still-Life",
-      category: "Brands",
-      price: "₹1,50,000",
-      timeline: "2–3 Weeks",
-      deliverables:
-        "Artisan lighting, material tactile studies, full digital license suite, colour-graded social reels.",
-      image: "/images/tiles/tile-brands.jpg",
-    },
-  ],
-};
-
 export const defaultLiveCmsPages = {
   stories: {
     eyebrow: "Visual Monographs & Field Notes",
@@ -176,8 +113,6 @@ export const defaultLiveCmsPages = {
       { step: "Step 03 / Alignment", title: "No Upfront Commitment", desc: "Final shot lists, locations, and fees are agreed upon together before any deposit is made." },
     ],
   },
-  studio: { seoTitle: "The Studio & Philosophy — Phantom Labs", seoDescription: "Meet the people, approach and spaces behind Phantom Labs." },
-  journeys: { seoTitle: "Journeys — Phantom Labs", seoDescription: "Explore portrait, couple, destination and creative photography journeys." },
   seo: {
     title: "Phantom Labs — Creative Production Studio",
     description: "Fine art portraits, editorial campaigns, and bespoke creative production.",
@@ -186,9 +121,7 @@ export const defaultLiveCmsPages = {
 
 export const defaultLiveCmsNavigation = [
   { label: "Home", to: "/" },
-  { label: "Stories", to: "/stories" },
-  { label: "Journeys", to: "/journeys" },
-  { label: "The Studio", to: "/studio" },
+  { label: "Collections", to: "/stories" },
   { label: "Contact", to: "/contact" },
 ];
 
@@ -286,59 +219,7 @@ export const defaultLiveCmsBranding = {
   headerCtaLink: "/contact",
 };
 
-export const defaultLiveCmsStudio = {
-  headline: "The Studio.",
-  subtitle:
-    "A sanctuary for deliberate photography, medium format discipline, and unhurried observation.",
-  leadImage: "/images/editorial/mira-studio-lead.jpg",
-  philosophy:
-    "We believe photography is not the act of taking, but of receiving. In an era dominated by hyper-acceleration and instant gratification, Phantom Labs was founded on the radical premise of slowing down. We eliminate rigid shot lists, manufactured poses, and synthetic studio lighting in pursuit of natural illumination and emotional truth.",
-  principles: [
-    {
-      number: "01",
-      title: "Available Light",
-      desc: "We work exclusively with sunlight, atmospheric falloff, and natural shadows. Light dictates our pacing.",
-    },
-    {
-      number: "02",
-      title: "Medium Format Rigor",
-      desc: "Every exposure is treated as an archival artifact with mechanical precision, tactile depth, and tonal gradation.",
-    },
-    {
-      number: "03",
-      title: "The Unscripted Frame",
-      desc: "The most arresting image is almost always the one that arrives in the margins — between the poses, when performance ceases.",
-    },
-  ],
-  spaces: [
-    {
-      title: "Daylight Loft Studio",
-      image: "/images/hero-villa-wide.jpg",
-      caption: "North-facing daylight loft with concrete sills and 14-foot steel frames.",
-    },
-    {
-      title: "Archival Print Room",
-      image: "/images/dashboard-mountains.png",
-      caption: "Archival 100% cotton rag pigment printing and negative vault.",
-    },
-  ],
-  founder: {
-    name: "Goutham Palivela",
-    role: "Founder & Principal Photographer",
-    portrait: "/images/admin-avatar.png",
-    bio: "Goutham founded Phantom Labs as a creative counterweight to commercial noise. Working across natural light, large studio windows, and architectural minimalism, his commissions honor silence, presence, and editorial restraint.",
-    quote:
-      "If you wait long enough with someone in a quiet room, their real face will always show up.",
-  },
-  ctaTitle: "Start a Conversation.",
-  ctaBody: "We take a limited number of commissions each quarter.",
-  ctaLabel: "Inquire for Commissions",
-  ctaLink: "/book",
-};
-
 export function withLiveCmsDefaults(cms = {}) {
-  const journeys = cms.journeys || {};
-  const studio = cms.studio || {};
 
   return withoutDemoPhotoReferences({
     ...cms,
@@ -351,18 +232,6 @@ export function withLiveCmsDefaults(cms = {}) {
       Array.isArray(cms.stories) && cms.stories.length
         ? cms.stories
         : defaultLiveCmsStories,
-    journeys: {
-      ...defaultLiveCmsJourneys,
-      ...journeys,
-      packages:
-        Array.isArray(journeys.packages) && journeys.packages.length
-          ? journeys.packages
-          : defaultLiveCmsJourneys.packages,
-      chapters:
-        Array.isArray(journeys.chapters) && journeys.chapters.length
-          ? journeys.chapters
-          : defaultLiveCmsJourneys.chapters,
-    },
     booking: {
       categories: { ...CATEGORIES_CONFIG, ...(cms.booking?.categories || {}) },
     },
@@ -371,26 +240,11 @@ export function withLiveCmsDefaults(cms = {}) {
       ...(cms.pages || {}),
       stories: { ...defaultLiveCmsPages.stories, ...(cms.pages?.stories || {}) },
       booking: { ...defaultLiveCmsPages.booking, ...(cms.pages?.booking || {}) },
-      studio: { ...defaultLiveCmsPages.studio, ...(cms.pages?.studio || {}) },
-      journeys: { ...defaultLiveCmsPages.journeys, ...(cms.pages?.journeys || {}) },
       seo: { ...defaultLiveCmsPages.seo, ...(cms.pages?.seo || {}) },
     },
     websiteExperience: { ...defaultLiveCmsWebsiteExperience, ...(cms.websiteExperience || {}) },
     navigation: Array.isArray(cms.navigation) && cms.navigation.length ? cms.navigation : defaultLiveCmsNavigation,
     branding: { ...defaultLiveCmsBranding, ...(cms.branding || {}) },
     footer: { ...defaultLiveCmsFooter, ...(cms.footer || {}), links: cms.footer?.links || defaultLiveCmsFooter.links },
-    studio: {
-      ...defaultLiveCmsStudio,
-      ...studio,
-      principles:
-        Array.isArray(studio.principles) && studio.principles.length
-          ? studio.principles
-          : defaultLiveCmsStudio.principles,
-      spaces:
-        Array.isArray(studio.spaces) && studio.spaces.length
-          ? studio.spaces
-          : defaultLiveCmsStudio.spaces,
-      founder: { ...defaultLiveCmsStudio.founder, ...studio.founder },
-    },
   });
 }

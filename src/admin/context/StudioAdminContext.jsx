@@ -13,12 +13,10 @@ import {
   defaultLiveCmsCategories,
   defaultLiveCmsBranding,
   defaultLiveCmsFooter,
-  defaultLiveCmsJourneys,
   defaultLiveCmsNavigation,
   defaultLiveCmsPages,
   defaultLiveCmsPromotionBar,
   defaultLiveCmsStories,
-  defaultLiveCmsStudio,
   defaultLiveCmsWebsiteExperience,
 } from "../../data/liveCmsDefaults.js";
 import { CATEGORIES_CONFIG } from "../../data/bookingQuestions.js";
@@ -77,8 +75,6 @@ export function StudioAdminProvider({ children }) {
     promotionBar: defaultLiveCmsPromotionBar,
     websiteExperience: defaultLiveCmsWebsiteExperience,
     categories: defaultLiveCmsCategories,
-    studio: defaultLiveCmsStudio,
-    journeys: defaultLiveCmsJourneys,
     stories: defaultLiveCmsStories,
     booking: { categories: CATEGORIES_CONFIG },
     pages: defaultLiveCmsPages,
@@ -239,8 +235,6 @@ export function StudioAdminProvider({ children }) {
           promotionBar: { ...prev.promotionBar, ...(cmsRes.cms.promotionBar || {}) },
           websiteExperience: { ...prev.websiteExperience, ...(cmsRes.cms.websiteExperience || {}) },
           categories: Array.isArray(cmsRes.cms.categories) && cmsRes.cms.categories.length ? cmsRes.cms.categories : prev.categories,
-          studio: { ...prev.studio, ...(cmsRes.cms.studio || {}) },
-          journeys: { ...prev.journeys, ...(cmsRes.cms.journeys || {}) },
           stories: Array.isArray(cmsRes.cms.stories) ? cmsRes.cms.stories : prev.stories,
           booking: { ...prev.booking, ...(cmsRes.cms.booking || {}), categories: { ...(prev.booking?.categories || {}), ...(cmsRes.cms.booking?.categories || {}) } },
           pages: {
@@ -248,15 +242,13 @@ export function StudioAdminProvider({ children }) {
             ...(cmsRes.cms.pages || {}),
             stories: { ...prev.pages.stories, ...(cmsRes.cms.pages?.stories || {}) },
             booking: { ...prev.pages.booking, ...(cmsRes.cms.pages?.booking || {}) },
-            studio: { ...prev.pages.studio, ...(cmsRes.cms.pages?.studio || {}) },
-            journeys: { ...prev.pages.journeys, ...(cmsRes.cms.pages?.journeys || {}) },
             seo: { ...prev.pages.seo, ...(cmsRes.cms.pages?.seo || {}) },
           },
           navigation: Array.isArray(cmsRes.cms.navigation) && cmsRes.cms.navigation.length ? cmsRes.cms.navigation : prev.navigation,
           branding: { ...prev.branding, ...(cmsRes.cms.branding || {}) },
           footer: { ...prev.footer, ...(cmsRes.cms.footer || {}) },
           portfolio: Array.isArray(cmsRes.cms.portfolio) ? cmsRes.cms.portfolio : (Array.isArray(cmsRes.cms.stories) ? cmsRes.cms.stories : []),
-          services: Array.isArray(cmsRes.cms.services) ? cmsRes.cms.services : (cmsRes.cms.journeys?.packages || []),
+          services: Array.isArray(cmsRes.cms.services) ? cmsRes.cms.services : [],
           testimonials: Array.isArray(cmsRes.cms.testimonials) ? cmsRes.cms.testimonials : [],
         }));
       }
@@ -765,20 +757,6 @@ export function StudioAdminProvider({ children }) {
     }));
   }, []);
 
-  const updateCMSJourneys = useCallback((updatedJourneys) => {
-    commitCMSDraft((prev) => ({
-      ...prev,
-      journeys: updatedJourneys,
-    }));
-  }, []);
-
-  const updateCMSStudio = useCallback((updatedStudio) => {
-    commitCMSDraft((prev) => ({
-      ...prev,
-      studio: updatedStudio,
-    }));
-  }, []);
-
   const updateCMSCategories = useCallback((updatedCategories) => {
     commitCMSDraft((prev) => ({
       ...prev,
@@ -972,8 +950,6 @@ export function StudioAdminProvider({ children }) {
     updateCMSTestimonials,
     updateCMSHero,
     updateCMSStories,
-    updateCMSJourneys,
-    updateCMSStudio,
     updateCMSCategories,
     updateCMSWebsiteSection,
     updateCMSFooter,
