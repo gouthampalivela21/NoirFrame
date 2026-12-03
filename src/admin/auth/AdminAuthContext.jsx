@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import {
   signInWithPopup,
   signInWithRedirect,
+  getRedirectResult,
   signOut,
   onAuthStateChanged,
 } from "@firebase/auth";
@@ -20,7 +21,7 @@ export function AdminAuthProvider({ children }) {
     if (configIssue) return configIssue;
     switch (error?.code) {
       case "auth/unauthorized-domain":
-        return "This website is not authorized for Google sign-in. Add its hostname to Firebase Authentication → Settings → Authorized domains, then try again.";
+        return `This website (${typeof window !== "undefined" ? window.location.hostname : "this hostname"}) is not authorized for Google sign-in. Add this exact hostname to Firebase Authentication → Settings → Authorized domains, then try again.`;
       case "auth/operation-not-allowed":
         return "Google sign-in is disabled for this Firebase project. Enable Google under Firebase Authentication → Sign-in method.";
       case "auth/popup-blocked":
@@ -28,7 +29,7 @@ export function AdminAuthProvider({ children }) {
       case "auth/popup-closed-by-user":
         return "The Google sign-in window was closed before sign-in finished. Please try again.";
       case "auth/internal-error":
-        return "Google sign-in could not complete. Check that Google is enabled in Firebase Authentication and this website's hostname is listed under Authorized domains.";
+        return "Google sign-in returned without a saved session. Check the Firebase callback domain and Google redirect URI for this website.";
       default:
         return error?.message || "Google authentication failed. Please try again.";
     }
@@ -43,7 +44,7 @@ export function AdminAuthProvider({ children }) {
       setAuthError(
         error?.code === "auth/invalid-api-key"
           ? "Studio sign-in is unavailable because the deployed Firebase API key is invalid. Update VITE_FIREBASE_API_KEY in Vercel and redeploy."
-          : error?.message || "Studio sign-in could not connect to Firebase. Check the deployed Firebase configuration."
+          : describeAuthError(error)
       );
       setLoading(false);
     };
@@ -99,6 +100,11 @@ export function AdminAuthProvider({ children }) {
     } catch (error) {
       handleAuthError(error);
     }
+
+    // Resolve redirect callbacks explicitly so Safari and other browsers that
+    // block third-party storage surface callback failures instead of silently
+    // returning to the signed-out screen.
+    getRedirectResult(auth).catch(handleAuthError);
 
     return () => unsubscribe();
   }, []);
