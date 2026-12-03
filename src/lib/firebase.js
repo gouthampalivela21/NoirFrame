@@ -13,6 +13,11 @@ const getEnv = () => {
 };
 
 const env = getEnv();
+const firebaseProjectId = env.VITE_FIREBASE_PROJECT_ID || "";
+const configuredAuthDomain = env.VITE_FIREBASE_AUTH_DOMAIN || "";
+const authDomain = ["noirframe.in", "www.noirframe.in"].includes(configuredAuthDomain)
+  ? `${firebaseProjectId}.firebaseapp.com`
+  : configuredAuthDomain;
 
 // Production Firebase Configuration
 // Environment variables are loaded securely via Vite (VITE_*)
@@ -20,8 +25,8 @@ const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY || "",
   // Use the Firebase project's hosted auth helper. The public site's Vercel
   // domain is not a Firebase Hosting domain and cannot serve /__/firebase/*.
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "",
-  projectId: env.VITE_FIREBASE_PROJECT_ID || "",
+  authDomain,
+  projectId: firebaseProjectId,
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "",
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",
   appId: env.VITE_FIREBASE_APP_ID || "",
