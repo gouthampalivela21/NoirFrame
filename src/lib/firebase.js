@@ -14,18 +14,13 @@ const getEnv = () => {
 
 const env = getEnv();
 
-// On the public site, serve Firebase's sign-in helper from the same hostname
-// as the app. Safari blocks the cross-site storage handshake used by the
-// default *.firebaseapp.com auth domain during redirect sign-in.
-const productionSiteHosts = new Set(["noirframe.in", "www.noirframe.in"]);
-const siteHost = typeof window !== "undefined" ? window.location.hostname : "";
-const siteAuthDomain = productionSiteHosts.has(siteHost) ? siteHost : "";
-
 // Production Firebase Configuration
 // Environment variables are loaded securely via Vite (VITE_*)
 const firebaseConfig = {
   apiKey: env.VITE_FIREBASE_API_KEY || "",
-  authDomain: siteAuthDomain || env.VITE_FIREBASE_AUTH_DOMAIN || "",
+  // Use the Firebase project's hosted auth helper. The public site's Vercel
+  // domain is not a Firebase Hosting domain and cannot serve /__/firebase/*.
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN || "",
   projectId: env.VITE_FIREBASE_PROJECT_ID || "",
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || "",
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || "",

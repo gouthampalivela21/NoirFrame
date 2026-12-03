@@ -2,14 +2,6 @@
   "version": 2,
   "rewrites": [
     {
-      "source": "/__/auth/:path*",
-      "destination": "https://phantom-labs-9bf17.firebaseapp.com/__/auth/:path*"
-    },
-    {
-      "source": "/__/firebase/:path*",
-      "destination": "https://phantom-labs-9bf17.firebaseapp.com/__/firebase/:path*"
-    },
-    {
       "source": "/api/admin/(.*)",
       "destination": "/api/admin?route=/api/admin/$1"
     },
@@ -38,7 +30,7 @@
       ]
     },
     {
-      "source": "/((?!__/auth/).*)",
+      "source": "/(.*)",
       "headers": [
         {
           "key": "Content-Security-Policy",
