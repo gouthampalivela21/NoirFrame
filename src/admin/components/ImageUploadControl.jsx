@@ -56,8 +56,10 @@ export default function ImageUploadControl({
     if (typeof createImageBitmap !== "function") return null;
     const bitmap = await createImageBitmap(file);
     try {
-      const maxEdge = 2560;
-      if (Math.max(bitmap.width, bitmap.height) <= maxEdge && file.size <= 2 * 1024 * 1024) return null;
+      // Keep the full uploaded original in Storage, but use a screen-sized
+      // WebP for the public site so large camera files do not block first view.
+      const maxEdge = 2400;
+      if (Math.max(bitmap.width, bitmap.height) <= maxEdge && file.size <= 1 * 1024 * 1024) return null;
       const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(bitmap.width * scale));
@@ -65,7 +67,7 @@ export default function ImageUploadControl({
       const context = canvas.getContext("2d", { alpha: true });
       if (!context) return null;
       context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.92));
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.88));
       if (!blob || blob.size >= file.size) return null;
       return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}-web.webp`, { type: "image/webp", lastModified: Date.now() });
     } finally {
