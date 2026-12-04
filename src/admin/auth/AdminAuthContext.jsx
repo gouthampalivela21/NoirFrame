@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import {
   signInWithEmailAndPassword,
+  sendEmailVerification,
   signOut,
   onAuthStateChanged,
 } from "@firebase/auth";
@@ -43,6 +44,7 @@ export function AdminAuthProvider({ children }) {
   const [isOwner, setIsOwner] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
+  const verificationFlowRef = useRef(false);
 
   useEffect(() => {
     const handleAuthError = (error) => {
@@ -73,7 +75,9 @@ export function AdminAuthProvider({ children }) {
             }
 
             if (!currentUser.emailVerified) {
-              await signOut(auth);
+              if (!verificationFlowRef.current) {
+                await signOut(auth);
+              }
               setUser(null);
               setIsOwner(false);
               setAuthError(
@@ -147,6 +151,33 @@ export function AdminAuthProvider({ children }) {
     }
   }, []);
 
+  const resendAdminVerificationEmail = useCallback(async (email, password) => {
+    verificationFlowRef.current = true;
+
+    try {
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        String(email || "").trim().toLowerCase(),
+        password
+      );
+      const pendingUser = credential.user;
+
+      if (pendingUser.emailVerified) {
+        throw new Error("This email is already verified. Try signing in.");
+      }
+
+      await sendEmailVerification(pendingUser);
+      await signOut(auth);
+      return `Verification email sent to ${pendingUser.email}. Check your inbox and Spam folder.`;
+    } catch (error) {
+      await signOut(auth).catch(() => {});
+      const message = error?.code ? describeAuthError(error) : error.message;
+      throw new Error(message || "Could not send the verification email. Please try again.");
+    } finally {
+      verificationFlowRef.current = false;
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await signOut(auth);
@@ -165,6 +196,7 @@ export function AdminAuthProvider({ children }) {
     authError,
     setAuthError,
     loginWithEmail,
+    resendAdminVerificationEmail,
     logout,
     adminEmail: ADMIN_EMAIL,
     adminUid: ADMIN_UID,

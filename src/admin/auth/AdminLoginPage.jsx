@@ -4,15 +4,24 @@ import { useAdminAuth } from "./AdminAuthContext.jsx";
 import { Lock, ShieldAlert, ArrowLeft, Loader2, Mail } from "lucide-react";
 
 export default function AdminLoginPage() {
-  const { loginWithEmail, authError, setAuthError, adminEmail } = useAdminAuth();
+  const {
+    loginWithEmail,
+    resendAdminVerificationEmail,
+    authError,
+    setAuthError,
+    adminEmail,
+  } = useAdminAuth();
   const [email, setEmail] = useState(adminEmail || "");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isResendingVerification, setIsResendingVerification] = useState(false);
+  const [verificationNotice, setVerificationNotice] = useState("");
   const [localError, setLocalError] = useState("");
 
   const handleEmailSignIn = async (event) => {
     event.preventDefault();
     setLocalError("");
+    setVerificationNotice("");
     setAuthError("");
 
     try {
@@ -25,7 +34,24 @@ export default function AdminLoginPage() {
     }
   };
 
+  const handleResendVerification = async () => {
+    setLocalError("");
+    setVerificationNotice("");
+    setAuthError("");
+
+    try {
+      setIsResendingVerification(true);
+      const message = await resendAdminVerificationEmail(email, password);
+      setVerificationNotice(message);
+    } catch (error) {
+      setLocalError(error.message || "Could not send the verification email.");
+    } finally {
+      setIsResendingVerification(false);
+    }
+  };
+
   const activeError = localError || authError;
+  const canResendVerification = /verify this admin email/i.test(activeError);
   const inputStyle = {
     width: "100%",
     boxSizing: "border-box",
@@ -190,6 +216,48 @@ export default function AdminLoginPage() {
             {isSubmitting ? "Signing in…" : "Sign in securely"}
           </button>
         </form>
+
+        {canResendVerification && (
+          <button
+            type="button"
+            onClick={handleResendVerification}
+            disabled={isResendingVerification || isSubmitting}
+            style={{
+              width: "100%",
+              marginTop: "12px",
+              padding: "11px 14px",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #D8D1C8",
+              borderRadius: "8px",
+              color: "#1A1918",
+              fontSize: "13px",
+              fontWeight: "600",
+              cursor: isResendingVerification || isSubmitting ? "not-allowed" : "pointer",
+              opacity: isResendingVerification ? 0.7 : 1,
+            }}
+          >
+            {isResendingVerification ? "Sending verification email…" : "Resend verification email"}
+          </button>
+        )}
+
+        {verificationNotice && (
+          <div
+            role="status"
+            style={{
+              marginTop: "14px",
+              padding: "12px 14px",
+              backgroundColor: "#F1FAF2",
+              border: "1px solid #B9E3C0",
+              borderRadius: "8px",
+              color: "#216E39",
+              fontSize: "12.5px",
+              lineHeight: 1.45,
+              textAlign: "left",
+            }}
+          >
+            {verificationNotice}
+          </div>
+        )}
 
         <div style={{ marginTop: "28px" }}>
           <Link
