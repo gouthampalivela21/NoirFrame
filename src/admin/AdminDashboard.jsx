@@ -37,6 +37,8 @@ import {
   ChevronDown,
   ExternalLink,
   LogOut,
+  Pencil,
+  Save,
   ShieldCheck,
   Menu,
   X,
@@ -104,7 +106,7 @@ function UserAvatar({ size = 36, url, name, initialsText, onClick, title }) {
 function AdminDashboardInner() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout, user } = useAdminAuth();
+  const { logout, user, updateAdminProfile } = useAdminAuth();
   const {
     activeView,
     setActiveView,
@@ -117,6 +119,11 @@ function AdminDashboardInner() {
   } = useStudioAdmin();
 
   const [founderMenuOpen, setFounderMenuOpen] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
+  const [profileName, setProfileName] = useState("");
+  const [profilePhotoURL, setProfilePhotoURL] = useState("");
+  const [profileError, setProfileError] = useState("");
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const returnView = new URLSearchParams(location.search).get("view");
   useEffect(() => {
@@ -127,6 +134,29 @@ function AdminDashboardInner() {
   const displayName = user?.displayName || user?.email?.split("@")[0] || "Studio Founder";
   const email = user?.email || "founder@phantomlabs.in";
   const photoURL = user?.photoURL || null;
+
+  const openProfileEditor = () => {
+    setProfileName(displayName);
+    setProfilePhotoURL(photoURL || "");
+    setProfileError("");
+    setFounderMenuOpen(false);
+    setProfileEditorOpen(true);
+  };
+
+  const saveAdminProfile = async (event) => {
+    event.preventDefault();
+    setProfileError("");
+    setIsSavingProfile(true);
+    try {
+      await updateAdminProfile({ displayName: profileName, photoURL: profilePhotoURL });
+      setProfileEditorOpen(false);
+      showToast("Admin profile updated.", "success");
+    } catch (error) {
+      setProfileError(error?.message || "Could not update the admin profile.");
+    } finally {
+      setIsSavingProfile(false);
+    }
+  };
 
   const getInitials = (name, mail) => {
     if (name) {
@@ -237,7 +267,7 @@ function AdminDashboardInner() {
           })}
         </nav>
 
-        {/* Pinned Founder Profile Footer with Live Google Identity & Popover */}
+              {/* Pinned Founder Profile Footer with live Firebase identity & profile editor */}
         <div className="studio-sidebar-footer" style={{ position: "relative" }}>
           {/* Expanded Account Popover Menu */}
           {founderMenuOpen && (
@@ -312,12 +342,35 @@ function AdminDashboardInner() {
                 }}
               >
                 <span style={{ width: "5px", height: "5px", borderRadius: "50%", backgroundColor: "#1A1918" }} />
-                Google Authenticated Owner
+                Verified Founder Account
               </div>
 
               <div style={{ height: "1px", backgroundColor: "#E8E2D9", margin: "4px 0 10px 0" }} />
 
               <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                <button
+                  type="button"
+                  onClick={openProfileEditor}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    width: "100%",
+                    padding: "8px 10px",
+                    borderRadius: "6px",
+                    backgroundColor: "transparent",
+                    border: "none",
+                    color: "#1A1918",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#F3EFEA")}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                >
+                  <span>Edit Admin Profile</span>
+                  <Pencil size={13} style={{ color: "#6E6A63" }} />
+                </button>
                 <Link
                   to="/"
                   target="_blank"
@@ -466,7 +519,7 @@ function AdminDashboardInner() {
               <Bell size={15} />
             </button>
 
-            {/* User Avatar with Live Google photoURL & Fallback */}
+            {/* User Avatar with live Firebase photoURL & Fallback */}
             <UserAvatar
               size={36}
               url={photoURL}
@@ -499,6 +552,91 @@ function AdminDashboardInner() {
       <NewInvoiceModal />
       <CommandPaletteModal />
       <ToastNotification />
+
+      {profileEditorOpen && (
+        <div className="studio-modal-backdrop" onClick={() => setProfileEditorOpen(false)}>
+          <div className="studio-modal-content" onClick={(event) => event.stopPropagation()}>
+            <div className="studio-modal-header">
+              <div>
+                <h3 className="studio-serif" style={{ fontSize: "20px", margin: 0 }}>
+                  Edit Admin Profile
+                </h3>
+                <p style={{ color: "var(--studio-text-muted)", fontSize: "12px", margin: "5px 0 0" }}>
+                  Update the name and photo shown in your dashboard.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="studio-btn-secondary studio-btn-sm"
+                onClick={() => setProfileEditorOpen(false)}
+                aria-label="Close profile editor"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={saveAdminProfile}>
+              <div className="studio-form-group">
+                <label className="studio-form-label" htmlFor="admin-profile-name">Admin name</label>
+                <input
+                  id="admin-profile-name"
+                  className="studio-input"
+                  type="text"
+                  autoComplete="name"
+                  maxLength={100}
+                  required
+                  value={profileName}
+                  onChange={(event) => setProfileName(event.target.value)}
+                  placeholder="Your name"
+                />
+              </div>
+
+              <div className="studio-form-group">
+                <label className="studio-form-label" htmlFor="admin-profile-photo">Profile photo URL</label>
+                <input
+                  id="admin-profile-photo"
+                  className="studio-input"
+                  type="url"
+                  value={profilePhotoURL}
+                  onChange={(event) => setProfilePhotoURL(event.target.value)}
+                  placeholder="https://… (optional)"
+                />
+              </div>
+
+              <div className="studio-form-group">
+                <label className="studio-form-label">Founder account</label>
+                <div className="studio-input" style={{ color: "var(--studio-text-muted)", background: "#F6F3EE" }}>
+                  {email} · Founder
+                </div>
+                <p style={{ color: "var(--studio-text-muted)", fontSize: "11px", margin: "6px 0 0" }}>
+                  The sign-in email and founder access stay unchanged here.
+                </p>
+              </div>
+
+              {profileError && (
+                <div role="alert" style={{ color: "#B42318", fontSize: "12px", marginBottom: "12px" }}>
+                  {profileError}
+                </div>
+              )}
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "20px" }}>
+                <button
+                  type="button"
+                  className="studio-btn-secondary"
+                  onClick={() => setProfileEditorOpen(false)}
+                  disabled={isSavingProfile}
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="studio-btn-primary" disabled={isSavingProfile}>
+                  <Save size={14} />
+                  {isSavingProfile ? "Saving…" : "Save Profile"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import {
   signInWithEmailAndPassword,
   sendEmailVerification,
+  updateProfile,
   signOut,
   onAuthStateChanged,
 } from "@firebase/auth";
@@ -178,6 +179,29 @@ export function AdminAuthProvider({ children }) {
     }
   }, []);
 
+  const updateAdminProfile = useCallback(async ({ displayName, photoURL }) => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error("Your admin session has expired. Sign in again to edit your profile.");
+
+    const cleanName = String(displayName || "").trim();
+    if (!cleanName) throw new Error("Enter a name for the admin profile.");
+
+    const cleanPhotoURL = String(photoURL || "").trim();
+    if (cleanPhotoURL && !/^https:\/\//i.test(cleanPhotoURL)) {
+      throw new Error("Profile photo URL must start with https://.");
+    }
+
+    await updateProfile(currentUser, {
+      displayName: cleanName,
+      photoURL: cleanPhotoURL || null,
+    });
+
+    // Keep the Firebase User instance itself intact while refreshing the
+    // context's display fields for the dashboard header and profile menu.
+    setUser({ ...currentUser, displayName: cleanName, photoURL: cleanPhotoURL || null });
+    return { displayName: cleanName, photoURL: cleanPhotoURL || null };
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await signOut(auth);
@@ -197,6 +221,7 @@ export function AdminAuthProvider({ children }) {
     setAuthError,
     loginWithEmail,
     resendAdminVerificationEmail,
+    updateAdminProfile,
     logout,
     adminEmail: ADMIN_EMAIL,
     adminUid: ADMIN_UID,
