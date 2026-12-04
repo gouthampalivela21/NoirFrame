@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from "@firebase/app";
-import { getAuth, GoogleAuthProvider } from "@firebase/auth";
+import { getAuth } from "@firebase/auth";
 
 // Safe environment resolver for Vite and SSR/Node runtimes
 const getEnv = () => {
@@ -35,11 +35,9 @@ const firebaseConfig = {
 // Initialize Firebase App singleton safely
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
-export const googleProvider = new GoogleAuthProvider();
 
-// Firebase Auth needs these values to complete the Google OAuth handshake.
 // Expose a safe readiness check so the login screen can explain missing
-// deployment configuration instead of showing Firebase's generic internal error.
+// deployment configuration instead of showing a generic Firebase error.
 export function getFirebaseAuthConfigIssue() {
   const required = ["apiKey", "authDomain", "projectId", "appId"];
   const missing = required.filter((key) => !firebaseConfig[key]);

@@ -1,14 +1,42 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import {
-  signInWithPopup,
-  signInWithRedirect,
-  getRedirectResult,
+  signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
 } from "@firebase/auth";
-import { auth, googleProvider, isAuthorizedOwner, ADMIN_EMAIL, ADMIN_UID, getFirebaseAuthConfigIssue } from "../../lib/firebase.js";
+import {
+  auth,
+  isAuthorizedOwner,
+  ADMIN_EMAIL,
+  ADMIN_UID,
+  getFirebaseAuthConfigIssue,
+} from "../../lib/firebase.js";
 
 const AdminAuthContext = createContext(null);
+
+function describeAuthError(error) {
+  const configIssue = getFirebaseAuthConfigIssue();
+  if (configIssue) return configIssue;
+
+  switch (error?.code) {
+    case "auth/unauthorized-domain":
+      return `This website (${typeof window !== "undefined" ? window.location.hostname : "this hostname"}) is not authorized for sign-in. Add this exact hostname to Firebase Authentication → Settings → Authorized domains, then try again.`;
+    case "auth/operation-not-allowed":
+      return "Email/Password sign-in is disabled for this Firebase project. Enable Email/Password under Firebase Authentication → Sign-in method.";
+    case "auth/invalid-email":
+      return "Enter a valid email address.";
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "The email or password is incorrect.";
+    case "auth/user-disabled":
+      return "This admin account is disabled. Contact the project owner.";
+    case "auth/too-many-requests":
+      return "Too many sign-in attempts. Wait a little and try again.";
+    default:
+      return error?.message || "Email sign-in failed. Please try again.";
+  }
+}
 
 export function AdminAuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -16,26 +44,6 @@ export function AdminAuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState("");
 
-  const describeAuthError = (error) => {
-    const configIssue = getFirebaseAuthConfigIssue();
-    if (configIssue) return configIssue;
-    switch (error?.code) {
-      case "auth/unauthorized-domain":
-        return `This website (${typeof window !== "undefined" ? window.location.hostname : "this hostname"}) is not authorized for Google sign-in. Add this exact hostname to Firebase Authentication → Settings → Authorized domains, then try again.`;
-      case "auth/operation-not-allowed":
-        return "Google sign-in is disabled for this Firebase project. Enable Google under Firebase Authentication → Sign-in method.";
-      case "auth/popup-blocked":
-        return "Your browser blocked the sign-in window. Please allow pop-ups and try again.";
-      case "auth/popup-closed-by-user":
-        return "The Google sign-in window was closed before sign-in finished. Please try again.";
-      case "auth/internal-error":
-        return "Google sign-in returned without a saved session. Check the Firebase callback domain and Google redirect URI for this website.";
-      default:
-        return error?.message || "Google authentication failed. Please try again.";
-    }
-  };
-
-  // Listen to Firebase Auth state with immediate single-owner verification
   useEffect(() => {
     const handleAuthError = (error) => {
       console.error("[Studio Auth Error]", error);
@@ -69,19 +77,18 @@ export function AdminAuthProvider({ children }) {
               setUser(null);
               setIsOwner(false);
               setAuthError(
-                "Access Denied: Your admin email has not been verified. Please verify your email before accessing Studio OS."
+                "Access denied: verify this admin email address before signing in."
               );
               setLoading(false);
               return;
             }
 
-            const authorized = isAuthorizedOwner(currentUser);
-            if (!authorized) {
+            if (!isAuthorizedOwner(currentUser)) {
               await signOut(auth);
               setUser(null);
               setIsOwner(false);
               setAuthError(
-                `Access Denied: Account (${currentUser.email || currentUser.uid}) is not authorized as the Studio OS administrator.`
+                `Access denied: ${currentUser.email || currentUser.uid} is not an authorized Studio OS administrator.`
               );
               setLoading(false);
               return;
@@ -101,71 +108,53 @@ export function AdminAuthProvider({ children }) {
       handleAuthError(error);
     }
 
-    // Resolve redirect callbacks explicitly so Safari and other browsers that
-    // block third-party storage surface callback failures instead of silently
-    // returning to the signed-out screen.
-    getRedirectResult(auth).catch(handleAuthError);
-
     return () => unsubscribe();
   }, []);
 
-  // Single-Owner Google OAuth Login
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithEmail = useCallback(async (email, password) => {
     try {
       setAuthError("");
       setLoading(true);
 
-      let credential;
-      try {
-        credential = await signInWithPopup(auth, googleProvider);
-      } catch (popupError) {
-        // Safari and privacy-focused browsers can fail Firebase's popup
-        // handshake. A full-page redirect uses the same provider and keeps
-        // the existing single-owner authorization check intact.
-        if ([
-          "auth/internal-error",
-          "auth/popup-blocked",
-          "auth/operation-not-supported-in-this-environment",
-        ].includes(popupError?.code)) {
-          await signInWithRedirect(auth, googleProvider);
-          return null;
-        }
-        throw popupError;
-      }
+      const credential = await signInWithEmailAndPassword(
+        auth,
+        String(email || "").trim().toLowerCase(),
+        password
+      );
       const signedInUser = credential.user;
 
       if (!signedInUser.emailVerified) {
         await signOut(auth);
-        throw new Error("Access Denied: Unverified Google email address.");
+        throw new Error("Access denied: verify this admin email address before signing in.");
       }
 
       if (!isAuthorizedOwner(signedInUser)) {
         await signOut(auth);
         throw new Error(
-          `Access Denied: Google account (${signedInUser.email}) is not the authorized owner.`
+          `Access denied: ${signedInUser.email} is not an authorized Studio OS administrator.`
         );
       }
 
       setUser(signedInUser);
       setIsOwner(true);
       return signedInUser;
-    } catch (err) {
-      setAuthError(describeAuthError(err));
-      throw err;
+    } catch (error) {
+      const message = error?.code ? describeAuthError(error) : error.message;
+      setAuthError(message);
+      throw new Error(message);
     } finally {
       setLoading(false);
     }
   }, []);
 
-  // Sign out cleanly
   const logout = useCallback(async () => {
     try {
       await signOut(auth);
       setUser(null);
       setIsOwner(false);
       setAuthError("");
-    } catch (err) {
-      console.error("[Logout Error]:", err);
+    } catch (error) {
+      console.error("[Logout Error]:", error);
     }
   }, []);
 
@@ -175,7 +164,7 @@ export function AdminAuthProvider({ children }) {
     loading,
     authError,
     setAuthError,
-    loginWithGoogle,
+    loginWithEmail,
     logout,
     adminEmail: ADMIN_EMAIL,
     adminUid: ADMIN_UID,
